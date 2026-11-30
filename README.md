@@ -45,7 +45,7 @@ success/fallback behavior. Browser checks also cover both contact languages at
 
 The 2026-11-30 revision converts the site into a bilingual Yohaku-styled
 technical blog (`posts/` → `docs/`), keeping full CV details in `docs/res/cv.pdf`
-rather than repeating them on the homepage:
+and `docs/res/cv-en.pdf` rather than repeating them on the homepage:
 
 - **Source & build:** Write Markdown notes in `posts/` (see
   [posts/README.md](posts/README.md) for drafting and translation rules) using
@@ -60,8 +60,9 @@ rather than repeating them on the homepage:
 - **Color & typography:** Warm paper off-white (`#f9f8f5`) in light mode and
   soft warm grey (`#171614`) in dark mode, with a narrow `640px` reading column
   pairing serif headings, sans-serif prose, and monospace dates/code blocks.
-- **Public CV & links:** The header links directly to the phone-redacted public
-  CV (`docs/res/cv.pdf`), GitHub, Atom RSS feeds, and contact pages.
+- **Public CV & links:** The header links directly to the phone-redacted,
+  photo-free public CVs (`docs/res/cv.pdf` and `docs/res/cv-en.pdf`), GitHub,
+  Atom RSS feeds, and contact pages.
 
 Local checks (`node scripts/build.mjs`, `node tests/contact.test.mjs`, and
 headless Chrome snapshots) verify generated HTML, relative links across root

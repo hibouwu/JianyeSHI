@@ -497,7 +497,7 @@ function renderIndexPage(lang, posts) {
           <a class="text-link" href="https://github.com/hibouwu" target="_blank" rel="noreferrer">GitHub<span class="arrow" aria-hidden="true">↗</span></a>
           <a class="text-link" href="feed.xml">RSS</a>
           <a class="text-link" href="contact.html">联系与邮箱</a>`
-    : `<a class="text-link" href="res/cv.pdf" hreflang="zh-CN" target="_blank" rel="noreferrer">CV (PDF)<span class="arrow" aria-hidden="true">↗</span></a>
+    : `<a class="text-link" href="res/cv-en.pdf" target="_blank" rel="noreferrer">CV (PDF)<span class="arrow" aria-hidden="true">↗</span></a>
           <a class="text-link" href="https://github.com/hibouwu" target="_blank" rel="noreferrer">GitHub<span class="arrow" aria-hidden="true">↗</span></a>
           <a class="text-link" href="feed-en.xml">RSS</a>
           <a class="text-link" href="contact-en.html">Contact &amp; Email</a>`;

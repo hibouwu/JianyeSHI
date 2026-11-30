@@ -19,6 +19,7 @@ const postPages = fs.existsSync(postsDir)
 
 assert.ok(postPages.length > 0, 'Expected at least one generated post page in docs/posts/');
 assert.ok(fs.existsSync(path.join(docs, 'res', 'cv.pdf')), 'Missing public CV docs/res/cv.pdf');
+assert.ok(fs.existsSync(path.join(docs, 'res', 'cv-en.pdf')), 'Missing English public CV docs/res/cv-en.pdf');
 
 for (const feed of ['feed.xml', 'feed-en.xml']) {
   const feedPath = path.join(docs, feed);
@@ -53,7 +54,8 @@ for (const page of [...rootPages, ...postPages]) {
 
   if (page === 'index.html' || page === 'en.html') {
     assert.ok(html.includes('id="posts"'), `${page}: missing #posts section`);
-    assert.ok(html.includes('href="res/cv.pdf"'), `${page}: missing public CV link`);
+    const expectedCv = page === 'index.html' ? 'href="res/cv.pdf"' : 'href="res/cv-en.pdf"';
+    assert.ok(html.includes(expectedCv), `${page}: missing public CV link ${expectedCv}`);
   }
 
   if (page === 'posts/opening-note.html') {

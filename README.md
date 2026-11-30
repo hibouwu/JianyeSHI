@@ -60,10 +60,10 @@ keep the site distinct from a full-length resume:
   link inside `.intro-links` in `docs/index.html` and `docs/en.html`.
 
 Facts and responsibility boundaries remain synchronized across both languages:
-the internship entry states only the June 2026 start date; the PTX work is
-explicitly framed around static cases and lowering comparisons; and the C++
-training runtime is credited as a team project with BLAS integration separated
-from custom SIMD micro-kernels.
+the internship entry aligns with the finalized v3 resume (Jun–Sep 2026, CUTLASS
+3.x migration pre-research); the PTX work is explicitly framed around static
+cases and lowering comparisons; and the C++ training runtime is credited as a
+team project with BLAS integration separated from custom SIMD micro-kernels.
 
 Local checks (`node tests/contact.test.mjs` and headless Chrome snapshots across
 light/dark themes and desktop/mobile viewports) verify relative links, anchors,

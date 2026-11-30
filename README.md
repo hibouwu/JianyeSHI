@@ -14,7 +14,10 @@ python3 -m http.server 8000 --directory docs
 
 The homepage uses `docs/minimal.css`, with no JavaScript or external fonts.
 Its HTML has no Jekyll front matter and can be previewed directly without a build.
-The older French course/project pages retain `docs/styles.css`.
+`docs/.nojekyll` tells GitHub Pages to serve `docs/` as-is, without running
+Jekyll. The old Jekyll config, theme, layout and committed `_site/` output were
+removed. The older French course/project pages and the favicon source PNG now
+live in [archive/](archive/README.md), outside the published directory.
 
 Chinese is served from `docs/index.html`; the full English profile is
 `docs/en.html`. Both pages share the same stylesheet, assets and section IDs.

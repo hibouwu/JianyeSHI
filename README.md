@@ -41,23 +41,30 @@ Run `node tests/contact.test.mjs` to check links, cross-page anchors and clipboa
 success/fallback behavior. Browser checks also cover both contact languages at
 320, 390, 768 and 1440px widths.
 
-## Profile-page design
+## Yohaku-inspired design
 
-The 2026-09-22 revision follows the visual structure of
-[Argyris Kalogeratos's Centre Borelli profile](https://centreborelli.ens-paris-saclay.fr/fr/annuaire-des-personnes/argyris-kalogeratos):
-a navy navigation bar, coral accents, a left-aligned portrait and identity block,
-blue section headings, and continuous text rather than metric cards. No logos,
-photographs, affiliation claims, publications, or biographies from that page are
-reused. The site remains Jianye Shi's personal page, not an institutional page.
+The 2026-11-30 revision adopts a **Yohaku (余白)** minimalist editorial layout to
+keep the site distinct from a full-length resume:
 
-Content is aligned with the local resume evidence index: the invalid SW128 2.57×
-comparison and the unknown internship end date are no longer displayed. The
-92.7% GEMM result is limited to archived 1024³ tc5b trials and the historical
-cublasGemmEx reference. The 206 PTX cases remain explicitly static evidence;
-the PPN 13.27s-to-1.74s result is attributed to switching to BLAS. No new GPU
-experiment was run for this redesign.
+- **Color & surface:** Warm paper off-white (`#f9f8f5`) in light mode and soft
+  warm grey (`#171614`) in dark mode, using a three-tier neutral scale and a
+  single restrained slate-indigo accent (`<= 5%` surface area).
+- **Typography & measure:** A narrow `640px` reading column pairing serif
+  headings (`serif`), clean body prose (`sans`), and monospace metadata/tags
+  (`mono`), with generous vertical whitespace and no top navigation banners or
+  ID-photo cards.
+- **De-resumed structure:** Detailed bullet-point job duties and timeline tables
+  are omitted in favor of two concise introductory paragraphs and an index-style
+  `Selected Work` list linking directly to the repositories. To attach a PDF
+  resume later, place the file in `docs/res/` (e.g. `docs/res/cv.pdf`) and add a
+  link inside `.intro-links` in `docs/index.html` and `docs/en.html`.
 
-Local browser checks cover 320, 390, 768 and 1440px viewports, image loading,
-internal anchors, fixed-header clearance, and keyboard navigation. External
-project links are preserved; their remote content was not re-audited.
-This revision is local only and has not been published.
+Facts and responsibility boundaries remain synchronized across both languages:
+the internship entry states only the June 2026 start date; the PTX work is
+explicitly framed around static cases and lowering comparisons; and the C++
+training runtime is credited as a team project with BLAS integration separated
+from custom SIMD micro-kernels.
+
+Local checks (`node tests/contact.test.mjs` and headless Chrome snapshots across
+light/dark themes and desktop/mobile viewports) verify relative links, anchors,
+email links, and clipboard fallback behavior.

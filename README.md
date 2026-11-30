@@ -41,30 +41,28 @@ Run `node tests/contact.test.mjs` to check links, cross-page anchors and clipboa
 success/fallback behavior. Browser checks also cover both contact languages at
 320, 390, 768 and 1440px widths.
 
-## Yohaku-inspired design
+## Yohaku-inspired blog structure
 
-The 2026-11-30 revision adopts a **Yohaku (余白)** minimalist editorial layout to
-keep the site distinct from a full-length resume:
+The 2026-11-30 revision converts the site into a bilingual Yohaku-styled
+technical blog (`posts/` → `docs/`), keeping full CV details in `docs/res/cv.pdf`
+rather than repeating them on the homepage:
 
-- **Color & surface:** Warm paper off-white (`#f9f8f5`) in light mode and soft
-  warm grey (`#171614`) in dark mode, using a three-tier neutral scale and a
-  single restrained slate-indigo accent (`<= 5%` surface area).
-- **Typography & measure:** A narrow `640px` reading column pairing serif
-  headings (`serif`), clean body prose (`sans`), and monospace metadata/tags
-  (`mono`), with generous vertical whitespace and no top navigation banners or
-  ID-photo cards.
-- **De-resumed structure:** Detailed bullet-point job duties and timeline tables
-  are omitted in favor of two concise introductory paragraphs and an index-style
-  `Selected Work` list linking directly to the repositories. To attach a PDF
-  resume later, place the file in `docs/res/` (e.g. `docs/res/cv.pdf`) and add a
-  link inside `.intro-links` in `docs/index.html` and `docs/en.html`.
+- **Source & build:** Write Markdown notes in `posts/` (see
+  [posts/README.md](posts/README.md) for drafting and translation rules) using
+  `npm run new <slug> "Title"`, then run `npm run build` (or push to `main` so
+  [build-blog.yml](.github/workflows/build-blog.yml) builds automatically) to
+  generate:
+  - `docs/posts/<slug>.html` and `docs/posts/<slug>-en.html` (static HTML with
+    build-time CUDA/PTX/C++ syntax highlighting, on-demand KaTeX math, and no
+    Jekyll front matter)
+  - `docs/index.html` and `docs/en.html` (date-ordered post indices)
+  - `docs/feed.xml` and `docs/feed-en.xml` (Atom feeds)
+- **Color & typography:** Warm paper off-white (`#f9f8f5`) in light mode and
+  soft warm grey (`#171614`) in dark mode, with a narrow `640px` reading column
+  pairing serif headings, sans-serif prose, and monospace dates/code blocks.
+- **Public CV & links:** The header links directly to the phone-redacted public
+  CV (`docs/res/cv.pdf`), GitHub, Atom RSS feeds, and contact pages.
 
-Facts and responsibility boundaries remain synchronized across both languages:
-the internship entry aligns with the finalized v3 resume (Jun–Sep 2026, CUTLASS
-3.x migration pre-research); the PTX work is explicitly framed around static
-cases and lowering comparisons; and the C++ training runtime is credited as a
-team project with BLAS integration separated from custom SIMD micro-kernels.
-
-Local checks (`node tests/contact.test.mjs` and headless Chrome snapshots across
-light/dark themes and desktop/mobile viewports) verify relative links, anchors,
-email links, and clipboard fallback behavior.
+Local checks (`node scripts/build.mjs`, `node tests/contact.test.mjs`, and
+headless Chrome snapshots) verify generated HTML, relative links across root
+and `docs/posts/`, Atom feeds, email links, and clipboard fallback behavior.

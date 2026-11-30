@@ -1,0 +1,39 @@
+name: Build Blog
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'posts/**'
+      - 'scripts/**'
+      - 'docs/minimal.css'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build static blog pages and feeds
+        run: node scripts/build.mjs
+
+      - name: Run site verification tests
+        run: node tests/contact.test.mjs
+
+      - name: Commit generated docs if changed
+        run: |
+          if [ -n "$(git status --porcelain docs/)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs/
+            git commit -m "chore: rebuild blog from posts"
+            git push
+          fi

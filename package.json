@@ -1,0 +1,10 @@
+{
+  "name": "jianyeshi-blog",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "new": "node scripts/new-post.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node tests/contact.test.mjs"
+  }
+}

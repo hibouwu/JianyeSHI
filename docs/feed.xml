@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>石健晔 · 技术博客</title>
+  <subtitle>记录 GPU 微架构、CUDA 算子与编译前端实验。</subtitle>
+  <link href="https://hibouwu.github.io/JianyeSHI/feed.xml" rel="self"/>
+  <link href="https://hibouwu.github.io/JianyeSHI/index.html"/>
+  <id>https://hibouwu.github.io/JianyeSHI/index.html</id>
+  <updated>2026-11-30T00:00:00Z</updated>
+  <author>
+    <name>石健晔</name>
+    <email>shijianye201908@163.com</email>
+  </author>
+  <entry>
+    <title>把简历收进 PDF，这里留给每周的实验笔记</title>
+    <link href="https://hibouwu.github.io/JianyeSHI/posts/opening-note.html"/>
+    <id>https://hibouwu.github.io/JianyeSHI/posts/opening-note.html</id>
+    <updated>2026-11-30T00:00:00Z</updated>
+    <summary>把履历信息集中到 PDF 简历，个人主页以后用来写 CUDA、Blackwell 微架构和编译前端的周记。</summary>
+    <content type="html">&lt;p&gt;之前的个人主页写得太像一份网页版简历。教育经历、实习职责和三个项目介绍堆在首页，和上面挂着的 PDF 简历内容几乎重合，每次改简历还得同步改两遍。&lt;/p&gt;
+
+&lt;p&gt;现在把履历信息全部收进顶部的 PDF 简历里，主页就留给每周的实验记录。平时写 CUDA 内核、读 SASS 反汇编，或者调 PTX 到 LLVM IR 前端时遇到的问题，就在这里记下来。&lt;/p&gt;
+
+&lt;p&gt;计划每周发一篇，长短不限。内容有数页长的微基准分析，也有几十行能说明白的小问题，比如记录一次 &lt;span class=&quot;math-inline&quot;&gt;\(BM \times BN\)&lt;/span&gt; 分块下的 &lt;code&gt;tcgen05&lt;/code&gt; 指令约束或异步 barrier 同步写法：&lt;/p&gt;
+
+&lt;pre data-lang=&quot;cuda&quot;&gt;&lt;code class=&quot;language-cuda&quot;&gt;&lt;span class=&quot;tok-com&quot;&gt;// 示例：后续笔记会贴出具体的内核片段与汇编对照&lt;/span&gt;
+&lt;span class=&quot;tok-kw&quot;&gt;__device__&lt;/span&gt; &lt;span class=&quot;tok-kw&quot;&gt;inline&lt;/span&gt; &lt;span class=&quot;tok-kw&quot;&gt;void&lt;/span&gt; wait_tma_stage(&lt;span class=&quot;tok-kw&quot;&gt;uint64_t&lt;/span&gt;* mbar, &lt;span class=&quot;tok-kw&quot;&gt;uint32_t&lt;/span&gt; phase) {
+  &lt;span class=&quot;tok-kw&quot;&gt;asm&lt;/span&gt; &lt;span class=&quot;tok-kw&quot;&gt;volatile&lt;/span&gt;(&lt;span class=&quot;tok-str&quot;&gt;&amp;quot;mbarrier.try_wait.parity.shared::cta.b64 %0, [%1], %2;\n&amp;quot;&lt;/span&gt;
+               : : &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;r&amp;quot;&lt;/span&gt;(&lt;span class=&quot;tok-num&quot;&gt;0&lt;/span&gt;), &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;r&amp;quot;&lt;/span&gt;(static_cast&amp;lt;&lt;span class=&quot;tok-kw&quot;&gt;uint32_t&lt;/span&gt;&amp;gt;(__cvta_generic_to_shared(mbar))), &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;r&amp;quot;&lt;/span&gt;(phase));
+}&lt;/code&gt;&lt;/pre&gt;
+
+&lt;p&gt;写给自己的记录，自己读着顺畅，也方便日后回查。&lt;/p&gt;</content>
+  </entry>
+</feed>

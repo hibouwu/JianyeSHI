@@ -8,7 +8,7 @@ const docs = fileURLToPath(new URL('../docs/', import.meta.url));
 const postsDir = path.join(docs, 'posts');
 const email = 'shijianye201908@163.com';
 
-const rootPages = ['index.html', 'en.html', 'contact.html', 'contact-en.html'];
+const rootPages = ['index.html', 'en.html', 'fr.html', 'contact.html', 'contact-en.html', 'contact-fr.html'];
 const postPages = fs.existsSync(postsDir)
   ? fs
       .readdirSync(postsDir)
@@ -21,11 +21,11 @@ assert.ok(postPages.length > 0, 'Expected at least one generated post page in do
 assert.ok(fs.existsSync(path.join(docs, 'res', 'cv.pdf')), 'Missing public CV docs/res/cv.pdf');
 assert.ok(fs.existsSync(path.join(docs, 'res', 'cv-en.pdf')), 'Missing English public CV docs/res/cv-en.pdf');
 
-for (const feed of ['feed.xml', 'feed-en.xml']) {
+for (const feed of ['feed.xml', 'feed-en.xml', 'feed-fr.xml']) {
   const feedPath = path.join(docs, feed);
   assert.ok(fs.existsSync(feedPath), `Missing ${feed}`);
   const xml = fs.readFileSync(feedPath, 'utf8');
-  assert.ok(xml.includes('<feed xmlns="http://www.w3.org/2005/Atom">'), `${feed}: invalid Atom root`);
+  assert.ok(/<feed xmlns="http:\/\/www\.w3\.org\/2005\/Atom"[^>]*>/.test(xml), `${feed}: invalid Atom root`);
   assert.ok(xml.includes('<entry>'), `${feed}: expected at least one entry`);
 }
 
@@ -52,8 +52,15 @@ for (const page of [...rootPages, ...postPages]) {
     }
   }
 
-  if (page === 'index.html' || page === 'en.html') {
+  // Every page offers all three languages, and marks exactly one as current.
+  for (const lang of ['zh-CN', 'en', 'fr']) {
+    assert.ok(html.includes(`lang="${lang}" hreflang="${lang}"`), `${page}: language switch missing ${lang}`);
+  }
+  assert.equal(html.match(/aria-current="page"/g)?.length, 1, `${page}: expected one current language`);
+
+  if (page === 'index.html' || page === 'en.html' || page === 'fr.html') {
     assert.ok(html.includes('id="posts"'), `${page}: missing #posts section`);
+    // No French CV yet, so the French index links the English one.
     const expectedCv = page === 'index.html' ? 'href="res/cv.pdf"' : 'href="res/cv-en.pdf"';
     assert.ok(html.includes(expectedCv), `${page}: missing public CV link ${expectedCv}`);
   }
@@ -70,6 +77,16 @@ for (const page of [...rootPages, ...postPages]) {
     assert.ok(
       html.includes('<p class="translation-note">Translated from the <a href="opening-note.html"'),
       `${page}: missing translation note link to Chinese original`,
+    );
+  }
+
+  if (page === 'posts/opening-note-fr.html') {
+    assert.ok(html.includes('<html lang="fr">'), `${page}: expected lang="fr"`);
+    assert.ok(html.includes('<span class="tok-kw">'), `${page}: expected highlighted code tokens`);
+    assert.ok(html.includes('<span class="math-inline">\\(BM \\times BN\\)</span>'), `${page}: expected protected inline math`);
+    assert.ok(
+      html.includes('<p class="translation-note">Traduit de l’<a href="opening-note.html"'),
+      `${page}: missing French translation note link to Chinese original`,
     );
   }
 

@@ -19,25 +19,30 @@ Jekyll. The old Jekyll config, theme, layout and committed `_site/` output were
 removed. The older French course/project pages and the favicon source PNG now
 live in [archive/](archive/README.md), outside the published directory.
 
-Chinese is served from `docs/index.html`; the full English profile is
-`docs/en.html`. Both pages share the same stylesheet, assets and section IDs.
+The site has three languages: Chinese (`docs/index.html`, the original and
+`x-default`), English (`docs/en.html`) and French (`docs/fr.html`). All three
+share the same stylesheet, assets and section IDs, and every page's header
+switch reads `中文 / EN / FR`. There is no French CV yet, so the French index
+links `docs/res/cv-en.pdf` and labels it as English. Per-language strings and
+output file names live in the `LANGS` table in `scripts/build.mjs`.
 The header language links and alternate-language metadata use relative URLs so
 they work both locally and under the GitHub Pages `/JianyeSHI/` base path.
 Keep facts, metrics and responsibility boundaries synchronized when editing
-either language.
+any language.
 
 After reviewing the documentation selection, the user requested that all of
 these document entries be removed from the website. The documentation section,
-navigation and profile shortcuts are now absent in both languages and contact
+navigation and profile shortcuts are now absent in every language and contact
 pages. Do not restore them without a new request. Project descriptions and
 repository links remain; no source documents in the research repositories were
 deleted. The [authorship audit](AUTHORSHIP_AUDIT.md) is a historical record, not
 a current publication list. Repository ownership or a commit alone is not proof
 of original authorship.
 
-Contact pages are `docs/contact.html` and `docs/contact-en.html`. Navigation and
+Contact pages are `docs/contact.html`, `docs/contact-en.html` and
+`docs/contact-fr.html` (hand-written, not generated). Navigation and
 profile contact links open these pages; the footer keeps a direct email link.
-Both use `shijianye201908@163.com`. The send button is a `mailto:` link, not a
+All use `shijianye201908@163.com`. The send button is a `mailto:` link, not a
 server-side form. `docs/contact.js` enables copying the address and selects it
 for manual copying if clipboard access fails. Email links work without JavaScript.
 Run `node tests/contact.test.mjs` to check links, cross-page anchors and clipboard
@@ -46,7 +51,7 @@ success/fallback behavior. Browser checks also cover both contact languages at
 
 ## Yohaku-inspired blog structure
 
-The 2026-11-30 revision converts the site into a bilingual Yohaku-styled
+The 2026-11-30 revision converts the site into a Yohaku-styled
 technical blog (`posts/` → `docs/`), keeping full CV details in `docs/res/cv.pdf`
 and `docs/res/cv-en.pdf` rather than repeating them on the homepage:
 
@@ -55,11 +60,11 @@ and `docs/res/cv-en.pdf` rather than repeating them on the homepage:
   `npm run new <slug> "Title"`, then run `npm run build` (or push to `main` so
   [build-blog.yml](.github/workflows/build-blog.yml) builds automatically) to
   generate:
-  - `docs/posts/<slug>.html` and `docs/posts/<slug>-en.html` (static HTML with
+  - `docs/posts/<slug>.html`, `<slug>-en.html` and `<slug>-fr.html` (static HTML with
     build-time CUDA/PTX/C++ syntax highlighting, on-demand KaTeX math, and no
     Jekyll front matter)
-  - `docs/index.html` and `docs/en.html` (date-ordered post indices)
-  - `docs/feed.xml` and `docs/feed-en.xml` (Atom feeds)
+  - `docs/index.html`, `docs/en.html` and `docs/fr.html` (date-ordered post indices)
+  - `docs/feed.xml`, `docs/feed-en.xml` and `docs/feed-fr.xml` (Atom feeds)
 - **Color & typography:** Warm paper off-white (`#f9f8f5`) in light mode and
   soft warm grey (`#171614`) in dark mode, with a narrow `640px` reading column
   pairing serif headings, sans-serif prose, and monospace dates/code blocks.

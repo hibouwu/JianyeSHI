@@ -24,6 +24,12 @@
   --measure: 640px;
 }
 
+/* EN/FR pages: Latin UI fonts must come before the CJK fonts, otherwise
+   Windows and Linux draw ’ “ ” « » with full-width CJK glyphs. */
+:root:not(:lang(zh)) {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --n-1: #171614;

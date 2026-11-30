@@ -19,7 +19,10 @@ python3 -m http.server 8000 --directory docs
 ## 2. 文件命名与 Front Matter
 
 - 中文原稿：`YYYY-MM-DD-<slug>.zh.md`
-- 英文译文（可选）：`YYYY-MM-DD-<slug>.en.md`（同一个 `<slug>` 会自动互链右上角的 `中文 / EN`；只有单语也可以正常发布）
+- 英文译文（可选）：`YYYY-MM-DD-<slug>.en.md`
+- 法语译文（可选）：`YYYY-MM-DD-<slug>.fr.md`
+
+同一个 `<slug>` 的各语言版本会自动互链右上角的 `中文 / EN / FR`；缺少某个译文时，该语言的按钮会回到对应语言的首页（`en.html` / `fr.html`），`hreflang` 也只声明真实存在的译文。只有单语也可以正常发布。
 
 Front Matter 字段：
 
@@ -29,7 +32,7 @@ title: 文章标题
 date: 2026-11-30
 summary: 一句话摘要（用于页面 description 与 RSS）
 draft: true       # 可选：为 true 时不生成网页
-translated: false # 可选：仅用于英文原生写作时关闭底部的译文说明
+translated: false # 可选：英文/法语直接写作（非译自中文）时关闭底部的译文说明
 ---
 ```
 
@@ -55,3 +58,12 @@ translated: false # 可选：仅用于英文原生写作时关闭底部的译文
    - 禁止凑三连排比与结尾一句话升华。
 5. **保留技术术语原词**：如 `warp specialization`、`swizzle`、`address space`、`lowering`、`barrier phase`、`NVFP4`、`TCGen05` 等直接保留英文技术名词。
 6. **保留英文页脚声明**：配对英文文章会自动在底部附带 `Translated from the Chinese original with LLM assistance and reviewed by the author.`（如某篇是直接用英文写的，可在其 `.en.md` 的 front matter 加 `translated: false` 关闭）。
+
+## 5. 中译法规范（翻译 `.zh.md` → `.fr.md` 时使用）
+
+第 4 节的原则同样适用：只陈述事实、短句、保留英文技术术语原词（`warp specialization`、`swizzle`、`lowering` 等不硬译）。法语额外注意：
+
+1. **禁用法语 AI 套话**：如 `plonger dans`、`crucial`、`essentiel`（作空洞强调时）、`il est important de noter que`、`en somme`、`force est de constater`、`véritable`、`incontournable`、`au cœur de`。
+2. **不用破折号（`—`、`–`）连接句子**，同样避免伪对比和结尾升华句。
+3. **排版**：撇号用 `’`；冒号 `:`、分号、问号、感叹号前和 `« »` 内侧用不换行空格（U+00A0），避免移动端把标点单独折到下一行。代码块里不要替换。
+4. **页脚声明**：法语文章底部自动附带 `Traduit de l’original chinois avec l’aide d’un LLM et relu par l’auteur.`，所以发布前请确实通读一遍。

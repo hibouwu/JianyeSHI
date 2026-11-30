@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="fr">
+  <title>Jianye Shi · Notes (français)</title>
+  <subtitle>Notes sur la microarchitecture GPU, les noyaux CUDA et les frontends de compilateur.</subtitle>
+  <link href="https://hibouwu.github.io/JianyeSHI/feed-fr.xml" rel="self"/>
+  <link href="https://hibouwu.github.io/JianyeSHI/fr.html"/>
+  <id>https://hibouwu.github.io/JianyeSHI/fr.html</id>
+  <updated>2026-11-30T00:00:00Z</updated>
+  <author>
+    <name>Jianye Shi</name>
+    <email>shijianye201908@163.com</email>
+  </author>
+  <entry>
+    <title>Le CV passe en PDF, ce site accueille désormais des notes hebdomadaires</title>
+    <link href="https://hibouwu.github.io/JianyeSHI/posts/opening-note-fr.html"/>
+    <id>https://hibouwu.github.io/JianyeSHI/posts/opening-note-fr.html</id>
+    <updated>2026-11-30T00:00:00Z</updated>
+    <summary>Le parcours est regroupé dans le CV en PDF. Le site sert désormais à des notes hebdomadaires sur les noyaux CUDA, la microarchitecture Blackwell et les frontends de compilateur.</summary>
+    <content type="html">&lt;p&gt;L’ancienne version de ce site ressemblait trop à un CV en ligne. Formation, missions de stage et présentation de trois projets s’empilaient sur la page d’accueil, avec presque le même contenu que le CV en PDF. Chaque mise à jour du CV demandait de modifier les deux.&lt;/p&gt;
+
+&lt;p&gt;Tout le parcours se trouve maintenant dans le CV en PDF, accessible en haut de page. Le site garde la place pour les notes d’expérimentation de la semaine. Quand je bute sur un problème en écrivant des noyaux CUDA, en lisant du SASS désassemblé ou en déboguant le frontend PTX vers LLVM IR, je le note ici.&lt;/p&gt;
+
+&lt;p&gt;Je prévois une note par semaine, de longueur variable. Certaines seront des analyses de microbenchmarks sur plusieurs pages, d’autres tiendront en quelques dizaines de lignes, par exemple une contrainte de l’instruction &lt;code&gt;tcgen05&lt;/code&gt; avec un découpage &lt;span class=&quot;math-inline&quot;&gt;\(BM \times BN\)&lt;/span&gt;, ou une façon d’écrire l’attente sur une barrière asynchrone :&lt;/p&gt;
+
+&lt;pre data-lang=&quot;cuda&quot;&gt;&lt;code class=&quot;language-cuda&quot;&gt;&lt;span class=&quot;tok-com&quot;&gt;// Exemple : les prochaines notes montreront des extraits de noyaux et leur désassemblage.&lt;/span&gt;
+&lt;span class=&quot;tok-kw&quot;&gt;__device__&lt;/span&gt; &lt;span class=&quot;tok-kw&quot;&gt;inline&lt;/span&gt; &lt;span class=&quot;tok-kw&quot;&gt;void&lt;/span&gt; wait_tma_stage(&lt;span class=&quot;tok-kw&quot;&gt;uint64_t&lt;/span&gt;* mbar, &lt;span class=&quot;tok-kw&quot;&gt;uint32_t&lt;/span&gt; phase) {
+  &lt;span class=&quot;tok-kw&quot;&gt;asm&lt;/span&gt; &lt;span class=&quot;tok-kw&quot;&gt;volatile&lt;/span&gt;(&lt;span class=&quot;tok-str&quot;&gt;&amp;quot;mbarrier.try_wait.parity.shared::cta.b64 %0, [%1], %2;\n&amp;quot;&lt;/span&gt;
+               : : &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;r&amp;quot;&lt;/span&gt;(&lt;span class=&quot;tok-num&quot;&gt;0&lt;/span&gt;), &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;r&amp;quot;&lt;/span&gt;(static_cast&amp;lt;&lt;span class=&quot;tok-kw&quot;&gt;uint32_t&lt;/span&gt;&amp;gt;(__cvta_generic_to_shared(mbar))), &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;r&amp;quot;&lt;/span&gt;(phase));
+}&lt;/code&gt;&lt;/pre&gt;
+
+&lt;p&gt;Ce sont d’abord des notes pour moi. Elles doivent se lire facilement et rester utiles quand je les relirai plus tard.&lt;/p&gt;</content>
+  </entry>
+</feed>

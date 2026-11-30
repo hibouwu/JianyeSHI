@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<feed xmlns="http://www.w3.org/2005/Atom">
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="zh-CN">
   <title>石健晔 · 技术博客</title>
   <subtitle>记录 GPU 微架构、CUDA 算子与编译前端实验。</subtitle>
   <link href="https://hibouwu.github.io/JianyeSHI/feed.xml" rel="self"/>

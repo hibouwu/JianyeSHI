@@ -385,6 +385,10 @@ a:hover .arrow {
 }
 
 /* Article reading view */
+.page-shell:has(.article) {
+  --measure: 800px;
+}
+
 .article {
   margin-top: clamp(34px, 6vh, 60px);
 }

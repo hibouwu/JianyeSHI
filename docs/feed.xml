@@ -11,11 +11,11 @@
     <email>shijianye201908@163.com</email>
   </author>
   <entry>
-    <title>CPU上的高性能稠密矩阵乘法 GEMM</title>
+    <title>CPU上的高性能稠密矩阵乘法 SGEMM</title>
     <link href="https://hibouwu.github.io/JianyeSHI/posts/opening-note.html"/>
     <id>https://hibouwu.github.io/JianyeSHI/posts/opening-note.html</id>
     <updated>2026-12-02T00:00:00Z</updated>
-    <summary>CPU上的高性能稠密矩阵乘法 GEMM</summary>
+    <summary>CPU上的高性能稠密矩阵乘法 SGEMM</summary>
     <content type="html">&lt;h2&gt;导言&lt;/h2&gt;
 
 &lt;p&gt;矩阵本身是线性代数中最基本的概念之一，而矩阵乘法则是线性代数中最重要的运算之一，从推荐系统降维到大语言模型的 attention、MLP 算子，都要做矩阵运算；谱聚类、成像和反问题也依赖这些运算。流体、结构力学、分子动力学、量子化学、气候和电磁模型都需要离散化或求解矩阵问题。图形学用 Rx+t 变换物体或相机，优化问题常常归结为解线性系统或最小二乘。他的本质是将一个 N 维的向量进行线性变换（线性映射），或者说是将一个向量映射到另一个向量空间中。本文主要针对的是cpu上的高性能稠密矩阵乘法算法的实现和优化，目标是一些cpu的超算和集群上的高性能计算。（比如目前&lt;a href=&quot;https://top500.org/lists/top500&quot; target=&quot;_blank&quot; rel=&quot;noreferrer&quot;&gt;Top500&lt;/a&gt;的很多同构超算和集群）&lt;/p&gt;
@@ -26,7 +26,7 @@
 
 &lt;h2&gt;矩阵乘法的基线&lt;/h2&gt;
 
-&lt;p&gt;本文统一使用单精度浮点数（FP32），也就是 SGEMM (Single percision GEnerale Matrix mutiply)。首先我们定义一个 naive 版的矩阵乘法实现，代码如下：&lt;/p&gt;
+&lt;p&gt;本文统一使用单精度浮点数（FP32），也就是 SGEMM (&lt;a href=&quot;https://en.wikipedia.org/wiki/Basic_Linear_Algebra_Subprograms&quot; target=&quot;_blank&quot; rel=&quot;noreferrer&quot;&gt;Single percision GEnerale Matrix mutiply&lt;/a&gt;)。首先我们定义一个 naive 版的矩阵乘法实现，代码如下：&lt;/p&gt;
 
 &lt;pre data-lang=&quot;c&quot;&gt;&lt;code class=&quot;language-c&quot;&gt;&lt;span class=&quot;tok-kw&quot;&gt;void&lt;/span&gt; naive_sgemm(&lt;span class=&quot;tok-kw&quot;&gt;int&lt;/span&gt; N, &lt;span class=&quot;tok-kw&quot;&gt;float&lt;/span&gt; *A, &lt;span class=&quot;tok-kw&quot;&gt;float&lt;/span&gt; *B, &lt;span class=&quot;tok-kw&quot;&gt;float&lt;/span&gt; *C){
     &lt;span class=&quot;tok-kw&quot;&gt;for&lt;/span&gt; (&lt;span class=&quot;tok-kw&quot;&gt;int&lt;/span&gt; i = &lt;span class=&quot;tok-num&quot;&gt;0&lt;/span&gt;; i &amp;lt; N; i++){
@@ -39,6 +39,8 @@
     }
 }&lt;/code&gt;&lt;/pre&gt;
 
+&lt;p&gt;本文全部代码和实验都在&lt;a href=&quot;https://github.com/hibouwu/TutorialsWeb&quot; target=&quot;_blank&quot; rel=&quot;noreferrer&quot;&gt;github.com/hibouwu/TutorialsWeb&lt;/a&gt;这里，欢迎大家 star 和 fork。&lt;/p&gt;
+
 &lt;figure class=&quot;article-figure&quot;&gt;
   &lt;img src=&quot;res/cpu-gemm/gemm-ij.svg&quot; alt=&quot;矩阵乘法中 $A$ 的第 $i$ 行与 $B$ 的第 $j$ 列做内积，得到 $C_{ij}$&quot; loading=&quot;lazy&quot;&gt;
   &lt;figcaption&gt;矩阵乘法中 &lt;span class=&quot;math-inline&quot;&gt;\(A\)&lt;/span&gt; 的第 &lt;span class=&quot;math-inline&quot;&gt;\(i\)&lt;/span&gt; 行与 &lt;span class=&quot;math-inline&quot;&gt;\(B\)&lt;/span&gt; 的第 &lt;span class=&quot;math-inline&quot;&gt;\(j\)&lt;/span&gt; 列做内积，得到 &lt;span class=&quot;math-inline&quot;&gt;\(C_{ij}\)&lt;/span&gt;&lt;/figcaption&gt;
@@ -46,7 +48,7 @@
 
 &lt;p&gt;可以看到图中的矩阵乘法的计算过程是通过三层循环实现的，最外层循环遍历矩阵 C 的行索引 i，中间层循环遍历矩阵 C 的列索引 j，最内层循环遍历矩阵 A 的列索引 k（同时也是矩阵 B 的行索引），计算 A 的第 i 行与 B 的第 j 列的内积，最终得到 C 的第 i 行第 j 列的值。&lt;/p&gt;
 
-&lt;p&gt;这个 naive 版本的矩阵乘法实现是最直接的方式，但它在性能上并不理想。但我们现在先定义好性能的衡量指标，通常我们用 GFLOPS（Giga Floating Point Operations Per Second）来衡量矩阵乘法的性能。对于一个 N×N 的矩阵乘法，计算量为 2*N^3 次浮点运算（N^2 个元素，每个元素需要 N 次乘加操作），因此 GFLOPS 的计算公式为：&lt;/p&gt;
+&lt;p&gt;这个 naive 版本的矩阵乘法实现是最直接的方式，但它在性能上并不理想。但我们现在先定义好性能的衡量指标，通常我们用 GFLOPS（Giga Floating Point Operations Per Second）来衡量矩阵乘法的性能。对于一个 N×N 的矩阵乘法，计算量为 2*N^3 次浮点运算（N^2 个元素，每个元素需要 N 次乘操作和加操作），因此 GFLOPS 的计算公式为：&lt;/p&gt;
 
 &lt;div class=&quot;math-block&quot;&gt;\[GFLOPS = \frac{2 * N^3}{T * 10^9}\]&lt;/div&gt;
 
@@ -56,7 +58,7 @@
 
 &lt;pre data-lang=&quot;bash&quot;&gt;&lt;code class=&quot;language-bash&quot;&gt;sudo cpupower frequency-set -g performance
 sudo cpupower frequency-set -u 4000MHz -d 4000MHz
-&lt;span class=&quot;tok-kw&quot;&gt;echo&lt;/span&gt; &lt;span class=&quot;tok-num&quot;&gt;0&lt;/span&gt; | sudo tee /sys/devices/system/cpu/cpufreq/boost
+&lt;span class=&quot;tok-kw&quot;&gt;echo&lt;/span&gt; &lt;span class=&quot;tok-num&quot;&gt;0&lt;/span&gt; | sudo tee /sys/devices/system/cpu/cpufreq/boosthttps://en.wikipedia.org/wiki/Basic_Linear_Algebra_Subprograms
 sync; &lt;span class=&quot;tok-kw&quot;&gt;echo&lt;/span&gt; &lt;span class=&quot;tok-num&quot;&gt;3&lt;/span&gt; | sudo tee /proc/sys/vm/drop_caches   &lt;span class=&quot;tok-com&quot;&gt;# 清空页缓存，减少内存分配的波动&lt;/span&gt;
 taskset -c &lt;span class=&quot;tok-num&quot;&gt;0&lt;/span&gt; ./build/test_benchmark_large &lt;span class=&quot;tok-num&quot;&gt;1024&lt;/span&gt; &lt;span class=&quot;tok-num&quot;&gt;1024&lt;/span&gt; &lt;span class=&quot;tok-num&quot;&gt;1024&lt;/span&gt; &lt;span class=&quot;tok-num&quot;&gt;100&lt;/span&gt;   &lt;span class=&quot;tok-com&quot;&gt;# 单线程绑定到 0 号核心&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
 

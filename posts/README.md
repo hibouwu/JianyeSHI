@@ -30,6 +30,7 @@ Front Matter 字段：
 ---
 title: 文章标题
 date: 2026-11-30
+topic: kernels    # 可选主栏目：kernels | systems | compilers | architecture | agent-harness | lab
 summary: 一句话摘要（用于页面 description 与 RSS）
 draft: true       # 可选：为 true 时不生成网页
 translated: false # 可选：英文/法语直接写作（非译自中文）时关闭底部的译文说明
@@ -38,7 +39,7 @@ translated: false # 可选：英文/法语直接写作（非译自中文）时�
 
 ## 3. 支持的 Markdown 语法
 
-- **标题与正文**：支持 `##`、`###`、`####`、列表、引用 `>`、表格和图片（图片可放到 `docs/res/` 下并在文章里写 `../res/xxx.png`）。
+- **标题与正文**：支持 `##`、`###`、`####`、列表、引用 `>`、表格和图片（用 Excalidraw 导出浅色透明背景 SVG，可勾选「嵌入场景 / Embed scene」保留二次编辑能力，放到 `posts/res/<slug>/` 下并在文章里写 `res/<slug>/xxx.svg`；构建时会自动复制到 `docs/posts/res/` 并跳过 `.excalidraw` 源文件，独立成行的图片会自动带上居中图注并在深色模式下自动反色适配）。
 - **代码高亮**：支持 `cuda`、`cpp`、`c`、`ptx`、`sass`、`python`、`bash`/`sh`。构建脚本会在编译期直接染色，不依赖前端高亮 JS。
 - **数学公式**：仅在正文包含公式时按需加载 KaTeX：
   - 行内公式：`$BM \times BN$`（定界符内侧不要留空格）

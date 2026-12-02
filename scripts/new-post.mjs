@@ -41,6 +41,7 @@ if (fs.existsSync(filePath)) {
 const template = `---
 title: ${title}
 date: ${date}
+# topic: kernels | systems | compilers | architecture | agent-harness | lab
 summary: 
 draft: true
 ---

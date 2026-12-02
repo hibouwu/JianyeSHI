@@ -1,21 +1,61 @@
 ---
-title: 把简历收进 PDF，这里留给每周的实验笔记
-date: 2026-11-30
-summary: 把履历信息集中到 PDF 简历，个人主页以后用来写 CUDA、Blackwell 微架构和编译前端的周记。
+title: CPU上的高性能稠密矩阵乘法 GEMM
+date: 2026-12-02
+summary: 
 ---
 
-之前的个人主页写得太像一份网页版简历。教育经历、实习职责和三个项目介绍堆在首页，和上面挂着的 PDF 简历内容几乎重合，每次改简历还得同步改两遍。
+## 导言
 
-现在把履历信息全部收进顶部的 PDF 简历里，主页就留给每周的实验记录。平时写 CUDA 内核、读 SASS 反汇编，或者调 PTX 到 LLVM IR 前端时遇到的问题，就在这里记下来。
+矩阵本身是线性代数中最基本的概念之一，而矩阵乘法则是线性代数中最重要的运算之一，从推荐系统降维到大语言模型的 attention、MLP 算子，都要做矩阵运算；谱聚类、成像和反问题也依赖这些运算。流体、结构力学、分子动力学、量子化学、气候和电磁模型都需要离散化或求解矩阵问题。图形学用 Rx+t 变换物体或相机，优化问题常常归结为解线性系统或最小二乘。他的本质是将一个 N 维的向量进行线性变换（线性映射），或者说是将一个向量映射到另一个向量空间中。本文主要针对的是cpu上的高性能稠密矩阵乘法算法的实现和优化，目标是一些cpu的超算和集群上的高性能计算。
 
-计划每周发一篇，长短不限。内容有数页长的微基准分析，也有几十行能说明白的小问题，比如记录一次 $BM \times BN$ 分块下的 `tcgen05` 指令约束或异步 barrier 同步写法：
+首先定义我们本节的简化后的矩阵乘法运算。先从最简单的情况开始，假设我们有两个矩阵 A 和 B，其中 A 的维度为 N×N，B 的维度为 N×N，那么矩阵乘法 C = A * B 的结果 C 的维度为 N×N。其计算公式如下：
 
-```cuda
-// 示例：后续笔记会贴出具体的内核片段与汇编对照
-__device__ inline void wait_tma_stage(uint64_t* mbar, uint32_t phase) {
-  asm volatile("mbarrier.try_wait.parity.shared::cta.b64 %0, [%1], %2;\n"
-               : : "r"(0), "r"(static_cast<uint32_t>(__cvta_generic_to_shared(mbar))), "r"(phase));
+$$
+C_{ij} = \sum_{k=1}^{N} A_{ik} * B_{kj}, \quad 1 \leq i,j \leq N
+$$
+
+## 矩阵乘法的基线
+
+本文统一使用单精度浮点数（FP32），也就是 SGEMM (Single percision GEnerale Matrix mutiply)。首先我们定义一个 naive 版的矩阵乘法实现，代码如下：
+
+```c
+void naive_sgemm(int N, float *A, float *B, float *C){
+    for (int i = 0; i < N; i++){
+        for (int j = 0; j < N; j++){
+            C[i * N + j] = 0.0f;
+            for (int k = 0; k < N; k++){
+                C[i * N + j] += A[i * N + k] * B[k * N + j];
+            }
+        }
+    }
 }
 ```
 
-写给自己的记录，自己读着顺畅，也方便日后回查。
+![矩阵乘法中 $A$ 的第 $i$ 行与 $B$ 的第 $j$ 列做内积，得到 $C_{ij}$](res/cpu-gemm/gemm-ij.svg)
+
+可以看到图中的矩阵乘法的计算过程是通过三层循环实现的，最外层循环遍历矩阵 C 的行索引 i，中间层循环遍历矩阵 C 的列索引 j，最内层循环遍历矩阵 A 的列索引 k（同时也是矩阵 B 的行索引），计算 A 的第 i 行与 B 的第 j 列的内积，最终得到 C 的第 i 行第 j 列的值。
+
+这个 naive 版本的矩阵乘法实现是最直接的方式，但它在性能上并不理想。但我们现在先定义好性能的衡量指标，通常我们用 GFLOPS（Giga Floating Point Operations Per Second）来衡量矩阵乘法的性能。对于一个 N×N 的矩阵乘法，计算量为 2*N^3 次浮点运算（N^2 个元素，每个元素需要 N 次乘加操作），因此 GFLOPS 的计算公式为：
+
+$$
+GFLOPS = \frac{2 * N^3}{T * 10^9}
+$$
+
+然后我们需要先排除一些性能测量的干扰因素，主要有两类：一类来自机器本身，比如 CPU 频率的动态变化、线程在不同核心之间迁移；另一类来自测量方式，比如第一次运行时的冷缓存、TLB 未命中和缺页开销。
+
+对于机器本身，我在实验前先把频率调节策略设为 `performance`，把频率锁定在 4 GHz，并关闭 Turbo Boost，避免睿频随温度和负载上下浮动；运行时再用 `taskset` 把进程绑定到固定的核心上，避免线程迁移带来的波动。实验结束后再恢复原来的设置。
+
+```bash
+sudo cpupower frequency-set -g performance
+sudo cpupower frequency-set -u 4000MHz -d 4000MHz
+echo 0 | sudo tee /sys/devices/system/cpu/cpufreq/boost
+sync; echo 3 | sudo tee /proc/sys/vm/drop_caches   # 清空页缓存，减少内存分配的波动
+taskset -c 0 ./build/test_benchmark_large 1024 1024 1024 100   # 单线程绑定到 0 号核心
+```
+
+对于测量方式，我们关心的是稳态性能：每个规模先不计时地运行 5 次作为预热(warm-up)，让数据进入缓存、页表建立好；之后固定重复运行若干次，用 `std::chrono` 分别记录每次的耗时，排序后去掉最快和最慢各 10%，对剩下的样本取均值和标准差，再按上面的公式换算成 GFLOPS。
+
+我的测试机器是 AMD Ryzen 9 8940HX（Zen 4，16 核 32 线程），每核 L1d 32 KB、L2 1 MB，L3 共 64 MB（两个 CCD 各 32 MB）。
+
+
+

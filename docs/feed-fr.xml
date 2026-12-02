@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="fr">
   <title>Jianye Shi · Notes (français)</title>
-  <subtitle>Notes sur la microarchitecture GPU, les noyaux CUDA et les frontends de compilateur.</subtitle>
+  <subtitle>Notes sur les noyaux GPU, les systèmes ML, les compilateurs, l’architecture et les agent harnesses.</subtitle>
   <link href="https://hibouwu.github.io/JianyeSHI/feed-fr.xml" rel="self"/>
   <link href="https://hibouwu.github.io/JianyeSHI/fr.html"/>
   <id>https://hibouwu.github.io/JianyeSHI/fr.html</id>

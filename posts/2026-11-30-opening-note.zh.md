@@ -1,5 +1,5 @@
 ---
-title: CPU上的高性能稠密矩阵乘法 GEMM
+title: CPU上的高性能稠密矩阵乘法 SGEMM
 date: 2026-12-02
 summary: 
 ---
@@ -16,7 +16,7 @@ $$
 
 ## 矩阵乘法的基线
 
-本文统一使用单精度浮点数（FP32），也就是 SGEMM (Single percision GEnerale Matrix mutiply)。首先我们定义一个 naive 版的矩阵乘法实现，代码如下：
+本文统一使用单精度浮点数（FP32），也就是 SGEMM ([Single percision GEnerale Matrix mutiply](https://en.wikipedia.org/wiki/Basic_Linear_Algebra_Subprograms))。首先我们定义一个 naive 版的矩阵乘法实现，代码如下：
 
 ```c
 void naive_sgemm(int N, float *A, float *B, float *C){
@@ -31,11 +31,13 @@ void naive_sgemm(int N, float *A, float *B, float *C){
 }
 ```
 
+本文全部代码和实验都在[github.com/hibouwu/TutorialsWeb](https://github.com/hibouwu/TutorialsWeb)这里，欢迎大家 star 和 fork。
+
 ![矩阵乘法中 $A$ 的第 $i$ 行与 $B$ 的第 $j$ 列做内积，得到 $C_{ij}$](res/cpu-gemm/gemm-ij.svg)
 
 可以看到图中的矩阵乘法的计算过程是通过三层循环实现的，最外层循环遍历矩阵 C 的行索引 i，中间层循环遍历矩阵 C 的列索引 j，最内层循环遍历矩阵 A 的列索引 k（同时也是矩阵 B 的行索引），计算 A 的第 i 行与 B 的第 j 列的内积，最终得到 C 的第 i 行第 j 列的值。
 
-这个 naive 版本的矩阵乘法实现是最直接的方式，但它在性能上并不理想。但我们现在先定义好性能的衡量指标，通常我们用 GFLOPS（Giga Floating Point Operations Per Second）来衡量矩阵乘法的性能。对于一个 N×N 的矩阵乘法，计算量为 2*N^3 次浮点运算（N^2 个元素，每个元素需要 N 次乘加操作），因此 GFLOPS 的计算公式为：
+这个 naive 版本的矩阵乘法实现是最直接的方式，但它在性能上并不理想。但我们现在先定义好性能的衡量指标，通常我们用 GFLOPS（Giga Floating Point Operations Per Second）来衡量矩阵乘法的性能。对于一个 N×N 的矩阵乘法，计算量为 2*N^3 次浮点运算（N^2 个元素，每个元素需要 N 次乘操作和加操作），因此 GFLOPS 的计算公式为：
 
 $$
 GFLOPS = \frac{2 * N^3}{T * 10^9}
@@ -48,7 +50,7 @@ $$
 ```bash
 sudo cpupower frequency-set -g performance
 sudo cpupower frequency-set -u 4000MHz -d 4000MHz
-echo 0 | sudo tee /sys/devices/system/cpu/cpufreq/boost
+echo 0 | sudo tee /sys/devices/system/cpu/cpufreq/boosthttps://en.wikipedia.org/wiki/Basic_Linear_Algebra_Subprograms
 sync; echo 3 | sudo tee /proc/sys/vm/drop_caches   # 清空页缓存，减少内存分配的波动
 taskset -c 0 ./build/test_benchmark_large 1024 1024 1024 100   # 单线程绑定到 0 号核心
 ```

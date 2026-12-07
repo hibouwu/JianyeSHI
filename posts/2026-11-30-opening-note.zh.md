@@ -1,6 +1,7 @@
 ---
 title: CPU上的高性能稠密矩阵乘法 SGEMM
 date: 2026-12-02
+topic: kernels
 summary: 
 ---
 

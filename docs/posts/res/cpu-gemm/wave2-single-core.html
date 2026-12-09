@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CPU SGEMM Wave 2 单核调参、配对检验与热力图交互面板（v4–v9）</title>
+  <style>
+    :where(:root) {
+      color-scheme: light dark;
+      --n-1: #f9f8f5;
+      --n-2: #f2f0eb;
+      --n-3: #e9e6df;
+      --n-5: #e2dfd7;
+      --n-6: #8a867e;
+      --n-7: #635f58;
+      --n-8: #3d3b36;
+      --n-9: #24231f;
+      --n-10: #141311;
+      --accent: #3b596b;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :where(:root) {
+        --n-1: #171614;
+        --n-2: #201f1c;
+        --n-3: #2a2824;
+        --n-5: #2e2c27;
+        --n-6: #858179;
+        --n-7: #a5a097;
+        --n-8: #cbc6bd;
+        --n-9: #e5e1d8;
+        --n-10: #f4f1ea;
+        --accent: #8ab0c7;
+      }
+    }
+    :where(body:not(:has(.page-shell))) {
+      margin: 0 auto;
+      max-width: 800px;
+      padding: 24px 16px;
+      background: var(--n-1);
+      color: var(--n-9);
+      font-family: var(--font-sans);
+    }
+    .wave2-widget {
+      --w2-c0: #8a867e;
+      --w2-c1: #8c5a3c;
+      --w2-c2: #a3862c;
+      --w2-c3: #3b6e8c;
+      --w2-c4: #2b7a57;
+      --w2-c5: #c4682b;
+      --w2-c6: #5b4b8a;
+      --w2-c7: #b83a3a;
+      --w2-warn: #a86820;
+      color: var(--n-9);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      min-width: 0;
+    }
+    @media (prefers-color-scheme: dark) {
+      .wave2-widget {
+        --w2-c0: #96928a;
+        --w2-c1: #c99372;
+        --w2-c2: #d1b55a;
+        --w2-c3: #6faad1;
+        --w2-c4: #56b88a;
+        --w2-c5: #e88d4f;
+        --w2-c6: #a99be8;
+        --w2-c7: #e06c6c;
+        --w2-warn: #deb068;
+      }
+    }
+    .wave2-widget .w2-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--n-5);
+      font-size: 0.75rem;
+    }
+    .wave2-widget .w2-tablist {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .wave2-widget .w2-subcontrols {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .wave2-widget button, .wave2-widget select {
+      font-family: inherit;
+      font-size: 0.75rem;
+      line-height: 1.3;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    .wave2-widget select {
+      padding: 3px 8px;
+      border: 1px solid var(--n-5);
+      background: var(--n-1);
+      color: var(--n-9);
+      max-width: 100%;
+    }
+    .wave2-widget .w2-tab {
+      padding: 4px 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--n-7);
+      font-weight: 500;
+    }
+    .wave2-widget .w2-tab:hover {
+      color: var(--n-10);
+      background: var(--n-3);
+    }
+    .wave2-widget .w2-tab.is-active {
+      background: var(--accent);
+      color: var(--n-1);
+    }
+    .wave2-widget .w2-btn {
+      padding: 3px 8px;
+      border: 1px solid var(--n-5);
+      background: var(--n-1);
+      color: var(--n-7);
+    }
+    .wave2-widget .w2-btn.is-active {
+      background: var(--n-9);
+      color: var(--n-1);
+      border-color: var(--n-9);
+    }
+    .wave2-widget .w2-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .wave2-widget .w2-svg {
+      display: block;
+      width: 100%;
+      min-width: 520px;
+      height: auto;
+      user-select: none;
+    }
+    .wave2-widget .w2-footer {
+      margin-top: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--n-5);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.75rem;
+    }
+    .wave2-widget .w2-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 12px;
+    }
+    .wave2-widget .w2-legend-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 0;
+      border: 0;
+      background: transparent;
+      color: var(--n-9);
+    }
+    .wave2-widget .w2-legend-btn.is-off {
+      opacity: 0.38;
+      text-decoration: line-through;
+    }
+    .wave2-widget .w2-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+    .wave2-widget .w2-readout {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 12px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--n-7);
+    }
+    .wave2-widget .w2-readout strong, .wave2-widget .w2-note strong {
+      color: var(--n-10);
+    }
+    .wave2-widget .w2-note {
+      color: var(--n-7);
+    }
+  </style>
+</head>
+<body>
+  <div class="wave2-widget" id="wave2-root">
+    <div class="w2-toolbar">
+      <div class="w2-tablist" role="tablist">
+        <button type="button" class="w2-tab is-active" data-tab="curve">规模与尾块曲线</button>
+        <button type="button" class="w2-tab" data-tab="ci">ABBA 配对检验</button>
+        <button type="button" class="w2-tab" data-tab="heatmap">搜参热力图全集</button>
+        <button type="button" class="w2-tab" data-tab="pmu">PMU 计数器</button>
+      </div>
+      <div class="w2-subcontrols" data-role="subcontrols"></div>
+    </div>
+    <div class="w2-scroll">
+      <svg class="w2-svg" viewBox="0 0 680 280" data-role="chart"></svg>
+    </div>
+    <div class="w2-footer" data-role="footer"></div>
+  </div>
+  <script>
+    (function () {
+      const DATA = {"sizes": [64, 128, 256, 511, 512, 513, 1023, 1024, 1025, 2048], "peak": 76.832, "curves": [{"id": "v4", "name": "v4 打包基线 (8×8)", "colorVar": "--w2-c0", "defaultOn": true, "vals": [48.14, 55.42, 59.81, 60.72, 60.91, 58.6, 60.88, 60.15, 59.99, 61.01]}, {"id": "v5", "name": "v5 4× 展开 (8×8)", "colorVar": "--w2-c1", "defaultOn": false, "vals": [48.05, 55.51, 59.83, 61.2, 61.11, 58.86, 62.86, 62.61, 59.84, 61.82]}, {"id": "v6", "name": "v6 软件预取 (8×8)", "colorVar": "--w2-c2", "defaultOn": true, "vals": [48.51, 55.62, 60.14, 61.48, 61.58, 59.27, 63.13, 63.03, 60.17, 62.43]}, {"id": "v7", "name": "v7 AVX2 调优 (6×16)", "colorVar": "--w2-c3", "defaultOn": true, "vals": [52.6, 61.89, 68.0, 70.01, 70.89, 68.36, 71.05, 71.65, 70.13, 72.54]}, {"id": "v8", "name": "v8 AVX-512 调优 (4×32)", "colorVar": "--w2-c4", "defaultOn": true, "vals": [57.48, 64.99, 69.26, 71.45, 72.01, 67.41, 72.67, 73.06, 70.46, 73.28]}, {"id": "v9", "name": "v9 手写汇编 (12×32)", "colorVar": "--w2-c5", "defaultOn": true, "vals": [50.92, 62.35, 67.11, 70.14, 70.93, 65.11, 69.05, 70.15, 65.07, 69.92]}, {"id": "openblas_avx2", "name": "openblas_avx2 (Zen)", "colorVar": "--w2-c6", "defaultOn": true, "vals": [49.81, 59.06, 66.2, 66.91, 69.92, 68.38, 70.01, 72.14, 70.84, 72.9]}, {"id": "openblas", "name": "openblas (Cooperlake)", "colorVar": "--w2-c7", "defaultOn": false, "vals": [73.33, 64.49, 67.4, 65.72, 68.64, 67.03, 66.78, 68.98, 67.38, 69.3]}], "cis": [{"id": "step05", "title": "v4 → v5（4× 展开 + 重搜参）", "note": "12 进程 ABBA：6/7 留出尺寸落入 ±1% 等效带；唯 N=1023 因 KC 从 768 升至 1024 使 q_K 从 2 降为 1 录得 +2.86%。", "pts": [{"N": 384, "g": 0.53, "lo": 0.35, "hi": 0.72, "verdict": "equivalent"}, {"N": 511, "g": 0.52, "lo": 0.38, "hi": 0.67, "verdict": "equivalent"}, {"N": 513, "g": 0.25, "lo": 0.01, "hi": 0.49, "verdict": "equivalent"}, {"N": 768, "g": 0.19, "lo": -0.06, "hi": 0.44, "verdict": "equivalent"}, {"N": 1023, "g": 2.86, "lo": 2.35, "hi": 3.38, "verdict": "superior"}, {"N": 1025, "g": 0.48, "lo": 0.09, "hi": 0.87, "verdict": "equivalent"}, {"N": 1536, "g": 0.24, "lo": -0.1, "hi": 0.58, "verdict": "equivalent"}]}, {"id": "step05_same", "title": "v4 → v5（同分块 128×2048×768 纯展开对照）", "note": "固定相同宏分块后，N=1023 增益回落至 +0.50%，全尺寸点估计仅 +0.27%～+0.61%，证实单靠展开不破 1.125 加载比。", "pts": [{"N": 384, "g": 0.27, "lo": -0.56, "hi": 1.11, "verdict": "inconclusive"}, {"N": 511, "g": 0.61, "lo": 0.01, "hi": 1.2, "verdict": "positive_undetermined"}, {"N": 513, "g": 0.44, "lo": -0.03, "hi": 0.9, "verdict": "equivalent"}, {"N": 768, "g": 0.34, "lo": -1.19, "hi": 1.89, "verdict": "inconclusive"}, {"N": 1023, "g": 0.5, "lo": -0.33, "hi": 1.33, "verdict": "inconclusive"}, {"N": 1025, "g": 0.53, "lo": 0.33, "hi": 0.74, "verdict": "equivalent"}, {"N": 1536, "g": 0.46, "lo": 0.39, "hi": 0.53, "verdict": "equivalent"}]}, {"id": "step06", "title": "v5 → v6（引入软件预取）", "note": "12 进程 ABBA：全留出集点估计 +0.37%～+1.65%，硬件流预取在连续微面板上已吃下绝大多数延迟隐藏空间。", "pts": [{"N": 384, "g": 0.9, "lo": 0.76, "hi": 1.04, "verdict": "positive_undetermined"}, {"N": 511, "g": 0.37, "lo": 0.22, "hi": 0.53, "verdict": "equivalent"}, {"N": 513, "g": 0.79, "lo": 0.68, "hi": 0.9, "verdict": "equivalent"}, {"N": 768, "g": 1.03, "lo": 0.87, "hi": 1.19, "verdict": "positive_undetermined"}, {"N": 1023, "g": 1.12, "lo": 0.59, "hi": 1.65, "verdict": "positive_undetermined"}, {"N": 1025, "g": 1.24, "lo": 0.96, "hi": 1.52, "verdict": "positive_undetermined"}, {"N": 1536, "g": 1.65, "lo": 1.42, "hi": 1.88, "verdict": "superior"}]}, {"id": "step07", "title": "v6 → v7（8×8 跃迁至 6×16 + 调度栅栏）", "note": "12 进程 ABBA：逻辑加载比从 1.125 压至 0.667，全部 7 个留出尺寸一致录得 +12.81%～+15.55% 大幅跃升（superior）。", "pts": [{"N": 384, "g": 13.75, "lo": 13.46, "hi": 14.05, "verdict": "superior"}, {"N": 511, "g": 14.28, "lo": 13.85, "hi": 14.71, "verdict": "superior"}, {"N": 513, "g": 15.35, "lo": 15.25, "hi": 15.45, "verdict": "superior"}, {"N": 768, "g": 14.66, "lo": 14.46, "hi": 14.86, "verdict": "superior"}, {"N": 1023, "g": 12.81, "lo": 12.61, "hi": 13.01, "verdict": "superior"}, {"N": 1025, "g": 15.55, "lo": 15.36, "hi": 15.75, "verdict": "superior"}, {"N": 1536, "g": 14.86, "lo": 14.76, "hi": 14.96, "verdict": "superior"}]}, {"id": "ref_avx2", "title": "v7 相对 openblas_avx2（同指令集 Zen 手写汇编参照）", "note": "图中 >0 表示 v7 更快（由 base=v7, new=openblas_avx2 换算）：v7 在 N=384/511/768/1023 四尺寸反超 Zen 手写汇编 +1.23%～+4.55%，N=513/1536 等效打平，仅 N=1025 略慢 1.10%。", "pts": [{"N": 384, "g": 2.3, "lo": 2.22, "hi": 2.39, "verdict": "inferior"}, {"N": 511, "g": 4.55, "lo": 4.46, "hi": 4.63, "verdict": "inferior"}, {"N": 513, "g": -0.14, "lo": -0.22, "hi": -0.06, "verdict": "equivalent"}, {"N": 768, "g": 1.48, "lo": 1.36, "hi": 1.59, "verdict": "inferior"}, {"N": 1023, "g": 1.23, "lo": 1.1, "hi": 1.37, "verdict": "inferior"}, {"N": 1025, "g": -1.1, "lo": -1.19, "hi": -1.0, "verdict": "superior"}, {"N": 1536, "g": 0.43, "lo": 0.3, "hi": 0.56, "verdict": "equivalent"}]}, {"id": "step08", "title": "v7 → v8（AVX2 6×16 切至双拍 AVX-512 4×32）", "note": "12 进程 ABBA：整块尺寸接近等效（+0.55%～+0.96%），长尾块尺寸 N=511 (+2.08%) 与 N=1023 (+2.42%) 因 __mmask16 省去栈拷贝显著占优。", "pts": [{"N": 384, "g": 0.96, "lo": 0.89, "hi": 1.03, "verdict": "positive_undetermined"}, {"N": 511, "g": 2.08, "lo": 2.02, "hi": 2.13, "verdict": "superior"}, {"N": 513, "g": -1.43, "lo": -1.49, "hi": -1.37, "verdict": "inferior"}, {"N": 768, "g": 0.62, "lo": 0.53, "hi": 0.7, "verdict": "equivalent"}, {"N": 1023, "g": 2.42, "lo": 2.35, "hi": 2.48, "verdict": "superior"}, {"N": 1025, "g": 0.55, "lo": 0.5, "hi": 0.6, "verdict": "equivalent"}, {"N": 1536, "g": 0.66, "lo": 0.61, "hi": 0.71, "verdict": "equivalent"}]}, {"id": "step08_same", "title": "v7 → v8（同形状 6×16 YMM vs ZMM 纯 ISA 对照）", "note": "固定相同 6×16 形状与分块，单独隔离 ZMM 双拍与 __mmask16 掩码写回：全部 7 个留出尺寸增益为 +0.79%～+1.49%。", "pts": [{"N": 384, "g": 1.41, "lo": 0.93, "hi": 1.9, "verdict": "positive_undetermined"}, {"N": 511, "g": 1.36, "lo": 1.03, "hi": 1.7, "verdict": "superior"}, {"N": 513, "g": 1.49, "lo": 1.47, "hi": 1.51, "verdict": "superior"}, {"N": 768, "g": 0.79, "lo": 0.56, "hi": 1.01, "verdict": "positive_undetermined"}, {"N": 1023, "g": 1.38, "lo": 0.72, "hi": 2.06, "verdict": "positive_undetermined"}, {"N": 1025, "g": 1.39, "lo": 0.83, "hi": 1.96, "verdict": "positive_undetermined"}, {"N": 1536, "g": 0.83, "lo": -0.17, "hi": 1.84, "verdict": "inconclusive"}]}, {"id": "step09", "title": "v8 → v9（各自锁参：4×32 深块 vs 12×32 固定汇编）", "note": "12 进程 ABBA：固定 12×32 汇编在各自锁参下全线回落 -0.66%～-7.59%（N=1025 因边缘微块回退与 FP 调度器停顿跌 7.59%）。", "pts": [{"N": 384, "g": -0.66, "lo": -0.71, "hi": -0.61, "verdict": "equivalent"}, {"N": 511, "g": -1.82, "lo": -1.87, "hi": -1.76, "verdict": "inferior"}, {"N": 513, "g": -3.3, "lo": -3.39, "hi": -3.21, "verdict": "inferior"}, {"N": 768, "g": -0.78, "lo": -0.89, "hi": -0.67, "verdict": "equivalent"}, {"N": 1023, "g": -4.89, "lo": -5.0, "hi": -4.78, "verdict": "inferior"}, {"N": 1025, "g": -7.59, "lo": -7.68, "hi": -7.5, "verdict": "inferior"}, {"N": 1536, "g": -1.41, "lo": -1.49, "hi": -1.33, "verdict": "inferior"}]}, {"id": "step09_same", "title": "v8 → v9（同参 12×32 / 24×1536×256 汇编 vs Intrinsics）", "note": "统一锁在完全相同的 12×32 / 24×1536×256 后，全部 7 个尺寸点估计仅相差 -0.09%～+0.16%，证明带栅栏 Intrinsics 已追平手写汇编！", "pts": [{"N": 384, "g": -0.09, "lo": -0.25, "hi": 0.08, "verdict": "equivalent"}, {"N": 511, "g": 0.09, "lo": -0.73, "hi": 0.92, "verdict": "equivalent"}, {"N": 513, "g": -0.07, "lo": -3.64, "hi": 3.64, "verdict": "inconclusive"}, {"N": 768, "g": 0.16, "lo": -2.16, "hi": 2.54, "verdict": "inconclusive"}, {"N": 1023, "g": -0.06, "lo": -1.58, "hi": 1.48, "verdict": "inconclusive"}, {"N": 1025, "g": -0.08, "lo": -0.68, "hi": 0.52, "verdict": "equivalent"}, {"N": 1536, "g": -0.08, "lo": -0.21, "hi": 0.06, "verdict": "equivalent"}]}], "heatmaps": [{"id": "v7_kc_mc", "label": "v7 6×16 (KC×MC)", "rows": ["MC=48", "MC=60", "MC=96", "MC=144", "MC=192"], "cols": ["KC=128", "KC=160", "KC=192", "KC=256", "KC=320", "KC=384"], "mat": [[65.53, 65.98, 66.62, 67.61, 67.88, 67.93], [65.79, 65.87, 66.53, 67.52, 67.79, 67.94], [65.61, 66.07, 66.19, 67.53, 67.68, 67.76], [65.34, 65.7, 66.25, 67.4, 67.49, 67.86], [65.02, 65.47, 66.14, 67.46, 67.48, 67.77]], "note": "v7 (6×16) Stage B 三维网格对 NC 取最大投影：KC 从 128 推至 384 全程平稳上升，跨过 32 KiB L1d 边界无悬崖。"}, {"id": "v7_mc_nc", "label": "v7 6×16 (MC×NC)", "rows": ["MC=48", "MC=60", "MC=96", "MC=126", "MC=156", "MC=192"], "cols": ["NC=256", "NC=384", "NC=512", "NC=768", "NC=1024", "NC=1536"], "mat": [[66.41, 66.69, 67.59, 67.62, 67.93, 67.76], [66.36, 66.57, 67.6, 67.58, 67.89, 66.56], [66.04, 66.67, 67.19, 67.58, 67.88, 67.96], [66.24, 66.75, 67.48, 67.59, 67.94, 67.85], [66.32, 66.77, 67.47, 67.56, 67.84, 67.92], [66.27, 66.62, 67.55, 67.64, 67.81, 67.83]], "note": "v7 (6×16, KC=384) 同批次 6×6 切片：MC∈[48,192] × NC∈[512,1536] 全部落入同批峰值 1% 高原（≥67.28 GFLOPS）。"}, {"id": "v8_kc_mc", "label": "v8 4×32 (KC×MC)", "rows": ["MC=24", "MC=48", "MC=96", "MC=144", "MC=192"], "cols": ["KC=96", "KC=128", "KC=160", "KC=192", "KC=256", "KC=384"], "mat": [[68.78, 69.31, 69.28, 69.61, 69.6, 69.84], [68.48, 69.14, 69.36, 69.46, 69.69, 69.84], [68.31, 69.01, 69.27, 69.48, 69.59, 69.78], [68.35, 68.95, 69.13, 69.42, 69.61, 69.78], [68.32, 68.82, 69.13, 69.46, 69.49, 69.77]], "note": "v8 (4×32) Stage B 网格：KC=192→256 跨过 32 KiB L1d 容量线（|Ar|+|Br| 达 36→54 KiB），吞吐维持 69.6–69.8 GFLOPS 平坦高原。"}, {"id": "v8_mc_nc", "label": "v8 4×32 (MC×NC)", "rows": ["MC=24", "MC=48", "MC=72", "MC=96", "MC=144", "MC=192"], "cols": ["NC=256", "NC=384", "NC=512", "NC=768", "NC=1024", "NC=1536"], "mat": [[68.19, 68.51, 69.42, 69.58, 69.98, 69.95], [68.12, 68.64, 69.46, 69.59, 69.84, 69.82], [68.2, 68.63, 69.43, 69.57, 69.77, 69.89], [68.23, 68.69, 69.44, 69.66, 69.84, 69.78], [68.19, 68.65, 69.5, 69.58, 69.82, 69.92], [68.15, 68.62, 69.57, 69.58, 69.91, 69.79]], "note": "v8 (4×32, KC=384) 同批次 6×6 切片：MC∈[24,192] × NC∈[512,1536] 形成极宽的 ≥99% 峰值高原（69.28–69.98 GFLOPS）。"}, {"id": "v8_4x16", "label": "v8 4×16 (KC×MC)", "rows": ["MC=48", "MC=64", "MC=96", "MC=144", "MC=192"], "cols": ["KC=96", "KC=128", "KC=160", "KC=192", "KC=256", "KC=384"], "mat": [[66.12, 67.33, 67.83, 68.24, 69.0, 69.39], [66.01, 67.37, 67.76, 68.2, 69.08, 69.38], [65.91, 67.5, 67.78, 68.13, 69.04, 69.45], [65.93, 67.46, 67.85, 68.27, 69.08, 69.56], [65.99, 67.33, 67.8, 68.37, 69.03, 69.45]], "note": "v8 (4×16, 仅 4 条 ZMM 累加链) 同样跑出 69.56 GFLOPS 网格峰值，直接证实 Zen 4 双拍管线延迟覆盖下界 a_min = 4。"}, {"id": "v9_kc_mc", "label": "v9 12×32 (KC×MC)", "rows": ["MC=48", "MC=72", "MC=96", "MC=144", "MC=192"], "cols": ["KC=96", "KC=128", "KC=160", "KC=192", "KC=256"], "mat": [[64.12, 65.46, 65.77, 66.24, 67.12], [63.77, 65.26, 65.57, 66.17, 67.03], [63.52, 65.06, 65.42, 66.03, 67.0], [63.29, 64.95, 65.39, 65.95, 66.98], [63.27, 64.76, 65.33, 65.96, 66.94]], "note": "v9 手写汇编 (12×32) Stage B 网格：KC=256、NC=1536 处达到 67.12 GFLOPS，小 MC=24..72 略优于大 MC。"}, {"id": "v5_kc_mc", "label": "v5 8×8 (KC×MC)", "rows": ["MC=64", "MC=96", "MC=128", "MC=160", "MC=192"], "cols": ["KC=192", "KC=256", "KC=384", "KC=512", "KC=768", "KC=1024"], "mat": [[55.22, 56.71, 57.8, 59.04, 59.28, 59.98], [55.09, 57.04, 57.97, 59.13, 59.21, 59.8], [54.82, 56.89, 57.82, 58.86, 59.22, 60.11], [54.45, 56.71, 57.37, 58.95, 58.96, 60.08], [54.39, 56.53, 57.76, 58.9, 59.06, 60.24]], "note": "v5 (8×8, 4× 展开) Stage B 网格：随 KC 从 192 增至 1024 减少 C 读写遍数 q_K，吞吐从 54.0 稳步升至 60.24 GFLOPS。"}, {"id": "v6_pf", "label": "v6 预取 (pfa×pfb)", "rows": ["pfa=0", "pfa=1", "pfa=2", "pfa=3", "pfa=4"], "cols": ["pfb=0", "pfb=1", "pfb=2", "pfb=3", "pfb=4"], "mat": [[59.98, 59.85, 59.6, 59.97, 60.11], [60.16, 57.81, 57.91, 58.87, 58.77], [60.25, 57.97, 57.92, 59.31, 59.27], [60.44, 59.04, 58.8, 58.98, 58.91], [60.31, 58.97, 58.93, 58.92, 58.95]], "note": "v6 (8×8 / 192×2048×1024) 微内核预取距离 5×5 网格：25 格整体极差不足 4.5%，pfb=0 列（关闭 B 预取）略优。"}, {"id": "v8_pf", "label": "v8 预取 (pfa×pfb)", "rows": ["pfa=0", "pfa=1", "pfa=2", "pfa=3", "pfa=4"], "cols": ["pfb=0", "pfb=1", "pfb=2", "pfb=3", "pfb=4"], "mat": [[70.35, 70.14, 70.18, 70.2, 70.22], [70.34, 70.26, 70.19, 70.21, 70.19], [70.33, 70.23, 70.26, 70.22, 70.12], [70.38, 70.2, 70.22, 70.19, 70.18], [70.37, 70.28, 70.24, 70.24, 70.19]], "note": "v8 (4×32 / 128×2048×768) 微内核预取 5×5 网格：全部 25 格均落在 70.05–70.38 GFLOPS（极差仅 0.47%），硬件流预取已完全饱和。"}], "pmu": {"flop_cyc": {"label": "有效 FLOP/cycle", "unit": "FLOP/cyc", "cap": 32.0, "note": "单核理论上限 32 FLOP/cycle：v7 (6×16) 跃升至 29.5–30.2，v8 (4×32) 达 30.0–30.4（峰值的 95.1%）。", "bars": [{"name": "v4 (8×8)", "colorVar": "--w2-c0", "vals": {"512": 25.305, "1023": 25.301, "1024": 24.995, "2048": 25.552}}, {"name": "v5 (展开)", "colorVar": "--w2-c1", "vals": {"512": 25.46, "1023": 25.781, "1024": 25.642, "2048": 25.839}}, {"name": "v6 (预取)", "colorVar": "--w2-c2", "vals": {"512": 25.401, "1023": 26.192, "1024": 26.065, "2048": 26.162}}, {"name": "v7 (6×16)", "colorVar": "--w2-c3", "vals": {"512": 29.551, "1023": 29.515, "1024": 29.863, "2048": 30.189}}, {"name": "v8 (4×32)", "colorVar": "--w2-c4", "vals": {"512": 30.027, "1023": 30.252, "1024": 30.421, "2048": 30.431}}, {"name": "v9 (12×32)", "colorVar": "--w2-c5", "vals": {"512": 29.577, "1023": 28.79, "1024": 29.279, "2048": 28.997}}, {"name": "openblas_avx2", "colorVar": "--w2-c6", "vals": {"512": 29.125, "1023": 29.172, "1024": 30.051, "2048": 30.34}}, {"name": "openblas", "colorVar": "--w2-c7", "vals": {"512": 28.604, "1023": 27.685, "1024": 28.662, "2048": 28.881}}]}, "lq_full": {"label": "加载队列满停顿", "unit": "% 周期", "cap": null, "note": "v4 因 1.125 load/FMA 加载队列满达 24%；展开与预取后降至 ~1%，v7/v8 进一步压至 0.24%–0.81%。", "bars": [{"name": "v4 (8×8)", "colorVar": "--w2-c0", "vals": {"512": 23.433, "1023": 24.349, "1024": 24.07, "2048": 24.872}}, {"name": "v5 (展开)", "colorVar": "--w2-c1", "vals": {"512": 1.873, "1023": 0.808, "1024": 1.163, "2048": 1.564}}, {"name": "v6 (预取)", "colorVar": "--w2-c2", "vals": {"512": 1.27, "1023": 0.821, "1024": 1.047, "2048": 0.863}}, {"name": "v7 (6×16)", "colorVar": "--w2-c3", "vals": {"512": 0.587, "1023": 0.709, "1024": 0.811, "2048": 0.683}}, {"name": "v8 (4×32)", "colorVar": "--w2-c4", "vals": {"512": 0.239, "1023": 0.575, "1024": 0.383, "2048": 0.451}}, {"name": "v9 (12×32)", "colorVar": "--w2-c5", "vals": {"512": 0.765, "1023": 2.361, "1024": 1.727, "2048": 2.115}}, {"name": "openblas_avx2", "colorVar": "--w2-c6", "vals": {"512": 0.729, "1023": 0.559, "1024": 0.536, "2048": 0.476}}, {"name": "openblas", "colorVar": "--w2-c7", "vals": {"512": 0.012, "1023": 0.097, "1024": 0.025, "2048": 0.03}}]}, "fpsch_full": {"label": "FP 调度器满停顿", "unit": "% 周期", "cap": null, "note": "v8 (4×32, 8 个 ZMM 累加器) 仅 0.54%–0.96%，而 v9 (12×32, 24 个 ZMM 累加器) 升至 10.6%–12.0%。", "bars": [{"name": "v4 (8×8)", "colorVar": "--w2-c0", "vals": {"512": 0.0, "1023": 0.0, "1024": 0.0, "2048": 0.0}}, {"name": "v5 (展开)", "colorVar": "--w2-c1", "vals": {"512": 0.0, "1023": 0.0, "1024": 0.0, "2048": 0.0}}, {"name": "v6 (预取)", "colorVar": "--w2-c2", "vals": {"512": 0.0, "1023": 0.0, "1024": 0.0, "2048": 0.0}}, {"name": "v7 (6×16)", "colorVar": "--w2-c3", "vals": {"512": 0.0, "1023": 0.0, "1024": 0.0, "2048": 0.0}}, {"name": "v8 (4×32)", "colorVar": "--w2-c4", "vals": {"512": 0.686, "1023": 0.564, "1024": 0.961, "2048": 0.543}}, {"name": "v9 (12×32)", "colorVar": "--w2-c5", "vals": {"512": 10.635, "1023": 11.96, "1024": 10.623, "2048": 12.013}}, {"name": "openblas_avx2", "colorVar": "--w2-c6", "vals": {"512": 0.001, "1023": 0.0, "1024": 0.0, "2048": 0.021}}, {"name": "openblas", "colorVar": "--w2-c7", "vals": {"512": 20.173, "1023": 20.131, "1024": 19.751, "2048": 19.341}}]}, "fprf_full": {"label": "FP 寄存器堆满", "unit": "% 周期", "cap": null, "note": "高算力下 v7 (28%) 与 v8/v9 (62%) 的寄存器堆满伴随极低访存停顿，反映 FMA 管线满载排队而非缓存缺失。", "bars": [{"name": "v4 (8×8)", "colorVar": "--w2-c0", "vals": {"512": 2.99, "1023": 3.874, "1024": 4.466, "2048": 3.902}}, {"name": "v5 (展开)", "colorVar": "--w2-c1", "vals": {"512": 0.876, "1023": 0.863, "1024": 0.812, "2048": 2.197}}, {"name": "v6 (预取)", "colorVar": "--w2-c2", "vals": {"512": 0.937, "1023": 0.837, "1024": 0.778, "2048": 2.534}}, {"name": "v7 (6×16)", "colorVar": "--w2-c3", "vals": {"512": 27.274, "1023": 28.179, "1024": 28.371, "2048": 28.461}}, {"name": "v8 (4×32)", "colorVar": "--w2-c4", "vals": {"512": 62.154, "1023": 62.892, "1024": 62.899, "2048": 63.655}}, {"name": "v9 (12×32)", "colorVar": "--w2-c5", "vals": {"512": 62.596, "1023": 61.699, "1024": 62.448, "2048": 61.299}}, {"name": "openblas_avx2", "colorVar": "--w2-c6", "vals": {"512": 31.699, "1023": 33.765, "1024": 33.031, "2048": 33.604}}, {"name": "openblas", "colorVar": "--w2-c7", "vals": {"512": 49.497, "1023": 51.525, "1024": 52.793, "2048": 54.05}}]}, "l1_dmnd_miss": {"label": "L1d 需求未命中率", "unit": "%", "cap": null, "note": "所有打包版本 L1d 需求未命中率均控制在 0.33%–3.8% 之间，且 >95% 的全部 L1d 填充直接来自私有 1 MiB L2。", "bars": [{"name": "v4 (8×8)", "colorVar": "--w2-c0", "vals": {"512": 1.926, "1023": 1.118, "1024": 1.141, "2048": 1.217}}, {"name": "v5 (展开)", "colorVar": "--w2-c1", "vals": {"512": 1.564, "1023": 0.882, "1024": 0.891, "2048": 0.841}}, {"name": "v6 (预取)", "colorVar": "--w2-c2", "vals": {"512": 0.968, "1023": 0.742, "1024": 0.736, "2048": 0.637}}, {"name": "v7 (6×16)", "colorVar": "--w2-c3", "vals": {"512": 0.522, "1023": 0.672, "1024": 0.425, "2048": 0.333}}, {"name": "v8 (4×32)", "colorVar": "--w2-c4", "vals": {"512": 2.619, "1023": 2.731, "1024": 2.446, "2048": 2.136}}, {"name": "v9 (12×32)", "colorVar": "--w2-c5", "vals": {"512": 2.394, "1023": 3.832, "1024": 3.044, "2048": 3.148}}, {"name": "openblas_avx2", "colorVar": "--w2-c6", "vals": {"512": 0.574, "1023": 0.629, "1024": 0.589, "2048": 0.566}}, {"name": "openblas", "colorVar": "--w2-c7", "vals": {"512": 1.832, "1023": 3.301, "1024": 2.558, "2048": 2.176}}]}, "dtlb1": {"label": "L1 DTLB 未命中", "unit": "/千周期", "cap": null, "note": "打包连续流下 L1 DTLB 未命中从 v3 的 136/千周期降至 v7 的 4.1–8.1、v8 的 1.7–3.8、v9 的 1.1–1.3/千周期。", "bars": [{"name": "v4 (8×8)", "colorVar": "--w2-c0", "vals": {"512": 7.99, "1023": 7.391, "1024": 13.257, "2048": 11.652}}, {"name": "v5 (展开)", "colorVar": "--w2-c1", "vals": {"512": 7.858, "1023": 5.64, "1024": 8.582, "2048": 8.874}}, {"name": "v6 (预取)", "colorVar": "--w2-c2", "vals": {"512": 7.936, "1023": 5.572, "1024": 9.377, "2048": 7.686}}, {"name": "v7 (6×16)", "colorVar": "--w2-c3", "vals": {"512": 4.482, "1023": 4.125, "1024": 8.1, "2048": 6.821}}, {"name": "v8 (4×32)", "colorVar": "--w2-c4", "vals": {"512": 1.743, "1023": 2.13, "1024": 3.842, "2048": 2.668}}, {"name": "v9 (12×32)", "colorVar": "--w2-c5", "vals": {"512": 1.3, "1023": 1.225, "1024": 1.248, "2048": 1.082}}, {"name": "openblas_avx2", "colorVar": "--w2-c6", "vals": {"512": 1.923, "1023": 1.848, "1024": 1.994, "2048": 1.989}}, {"name": "openblas", "colorVar": "--w2-c7", "vals": {"512": 2.564, "1023": 2.313, "1024": 2.293, "2048": 1.805}}]}, "hwpf": {"label": "硬件流预取填充 L1d", "unit": "/千周期", "cap": null, "note": "v8 硬件预取达 243–264 行/千周期（折合 15.5–16.9 B/cycle），印证 32 B/cycle L2→L1d 通路足以支撑越界深块。", "bars": [{"name": "v4 (8×8)", "colorVar": "--w2-c0", "vals": {"512": 131.2, "1023": 175.115, "1024": 173.141, "2048": 180.271}}, {"name": "v5 (展开)", "colorVar": "--w2-c1", "vals": {"512": 136.908, "1023": 201.432, "1024": 193.692, "2048": 194.693}}, {"name": "v6 (预取)", "colorVar": "--w2-c2", "vals": {"512": 142.881, "1023": 201.577, "1024": 199.056, "2048": 200.624}}, {"name": "v7 (6×16)", "colorVar": "--w2-c3", "vals": {"512": 208.178, "1023": 175.832, "1024": 176.491, "2048": 212.151}}, {"name": "v8 (4×32)", "colorVar": "--w2-c4", "vals": {"512": 259.868, "1023": 242.713, "1024": 242.507, "2048": 263.826}}, {"name": "v9 (12×32)", "colorVar": "--w2-c5", "vals": {"512": 110.213, "1023": 106.97, "1024": 108.483, "2048": 105.356}}, {"name": "openblas_avx2", "colorVar": "--w2-c6", "vals": {"512": 124.794, "1023": 134.986, "1024": 137.974, "2048": 144.546}}, {"name": "openblas", "colorVar": "--w2-c7", "vals": {"512": 89.839, "1023": 95.204, "1024": 95.546, "2048": 99.031}}]}}};
+      const root = document.getElementById("wave2-root");
+      if (!root) return;
+      const svgEl = root.querySelector('[data-role="chart"]');
+      const subEl = root.querySelector('[data-role="subcontrols"]');
+      const footEl = root.querySelector('[data-role="footer"]');
+      const NS = "http://www.w3.org/2000/svg";
+
+      const state = {
+        tab: "curve",
+        unit: "gflops",
+        zoomTop: true,
+        activeSeries: Object.fromEntries(DATA.curves.map(c => [c.id, c.defaultOn])),
+        hoverSizeIdx: 9,
+        ciIdx: 3,
+        hmIdx: 2,
+        hoverHm: null,
+        pmuKey: "flop_cyc",
+        pmuSize: "1024",
+      };
+
+      function mk(tag, attrs, text) {
+        const el = document.createElementNS(NS, tag);
+        if (attrs) for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+        if (text !== undefined) el.textContent = text;
+        return el;
+      }
+
+      function heatFill(norm) {
+        const t = Math.max(0, Math.min(1, norm));
+        const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const stops = dark
+          ? [[0, [44, 41, 36]], [0.4, [42, 72, 92]], [0.75, [42, 106, 82]], [1, [68, 158, 116]]]
+          : [[0, [240, 235, 224]], [0.4, [212, 229, 238]], [0.75, [168, 214, 194]], [1, [88, 166, 131]]];
+        for (let i = 0; i < stops.length - 1; i++) {
+          const [t0, c0] = stops[i], [t1, c1] = stops[i + 1];
+          if (t <= t1) {
+            const u = (t - t0) / (t1 - t0 || 1);
+            const r = Math.round(c0[0] + u * (c1[0] - c0[0]));
+            const g = Math.round(c0[1] + u * (c1[1] - c0[1]));
+            const b = Math.round(c0[2] + u * (c1[2] - c0[2]));
+            return `rgb(${r},${g},${b})`;
+          }
+        }
+        return "rgb(88,166,131)";
+      }
+
+      function renderSub() {
+        subEl.innerHTML = "";
+        if (state.tab === "curve") {
+          [
+            ["gflops", "GFLOPS"],
+            ["pct", "% 峰值"],
+          ].forEach(([u, lbl]) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = state.unit === u ? "w2-btn is-active" : "w2-btn";
+            b.textContent = lbl;
+            b.onclick = () => { state.unit = u; render(); };
+            subEl.appendChild(b);
+          });
+          const zb = document.createElement("button");
+          zb.type = "button";
+          zb.className = state.zoomTop ? "w2-btn is-active" : "w2-btn";
+          zb.textContent = state.zoomTop ? "聚焦 40–80" : "全量程 0–80";
+          zb.onclick = () => { state.zoomTop = !state.zoomTop; render(); };
+          subEl.appendChild(zb);
+        } else if (state.tab === "ci") {
+          const sel = document.createElement("select");
+          DATA.cis.forEach((c, idx) => {
+            const opt = document.createElement("option");
+            opt.value = String(idx);
+            opt.textContent = c.title;
+            if (idx === state.ciIdx) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          sel.onchange = () => { state.ciIdx = Number(sel.value); render(); };
+          subEl.appendChild(sel);
+        } else if (state.tab === "heatmap") {
+          const sel = document.createElement("select");
+          DATA.heatmaps.forEach((h, idx) => {
+            const opt = document.createElement("option");
+            opt.value = String(idx);
+            opt.textContent = h.label;
+            if (idx === state.hmIdx) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          sel.onchange = () => { state.hmIdx = Number(sel.value); state.hoverHm = null; render(); };
+          subEl.appendChild(sel);
+        } else {
+          const sel = document.createElement("select");
+          Object.entries(DATA.pmu).forEach(([k, v]) => {
+            const opt = document.createElement("option");
+            opt.value = k;
+            opt.textContent = v.label;
+            if (k === state.pmuKey) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          sel.onchange = () => { state.pmuKey = sel.value; render(); };
+          subEl.appendChild(sel);
+
+          ["512", "1023", "1024", "2048"].forEach(sz => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = state.pmuSize === sz ? "w2-btn is-active" : "w2-btn";
+            b.textContent = `N=${sz}`;
+            b.onclick = () => { state.pmuSize = sz; render(); };
+            subEl.appendChild(b);
+          });
+        }
+      }
+
+      function renderCurve() {
+        svgEl.setAttribute("viewBox", "0 0 680 264");
+        svgEl.innerHTML = "";
+        const x0 = 50, x1 = 656, y0 = 22, y1 = 226;
+        const isPct = state.unit === "pct";
+        const lo = state.zoomTop ? (isPct ? 50 : 40) : 0;
+        const hi = isPct ? 105 : 80;
+        const my = v => y1 - ((v - lo) / (hi - lo)) * (y1 - y0);
+        const mx = i => x0 + (i / (DATA.sizes.length - 1)) * (x1 - x0);
+
+        const ticks = state.zoomTop
+          ? (isPct ? [50, 65, 80, 95, 100] : [40, 50, 60, 70, 80])
+          : (isPct ? [0, 25, 50, 75, 100] : [0, 20, 40, 60, 80]);
+
+        ticks.forEach(t => {
+          const ty = my(t);
+          svgEl.appendChild(mk("line", { x1: x0, y1: ty, x2: x1, y2: ty, stroke: "var(--n-5)", "stroke-width": 1 }));
+          svgEl.appendChild(mk("text", { x: x0 - 8, y: ty + 4, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 10.5, fill: "var(--n-6)" }, isPct ? `${t}%` : String(t)));
+        });
+
+        const peakVal = isPct ? 100 : DATA.peak;
+        const yp = my(peakVal);
+        svgEl.appendChild(mk("line", { x1: x0, y1: yp, x2: x1, y2: yp, stroke: "var(--w2-warn)", "stroke-width": 1.2, "stroke-dasharray": "5 4" }));
+        svgEl.appendChild(mk("text", { x: x1, y: yp - 5, "text-anchor": "end", "font-size": 10, fill: "var(--w2-warn)" }, isPct ? "理论峰值 100% (32 FLOP/cyc)" : "理论峰值 76.83 GFLOPS"));
+
+        DATA.sizes.forEach((sz, idx) => {
+          const tx = mx(idx);
+          const isHover = idx === state.hoverSizeIdx;
+          svgEl.appendChild(mk("line", { x1: tx, y1: y0, x2: tx, y2: y1, stroke: isHover ? "var(--accent)" : "var(--n-5)", "stroke-width": isHover ? 1.4 : 0.7, "stroke-opacity": isHover ? 0.9 : 0.6 }));
+          svgEl.appendChild(mk("text", { x: tx, y: y1 + 18, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": 10.2, "font-weight": isHover ? "700" : "400", fill: isHover ? "var(--n-10)" : "var(--n-6)" }, String(sz)));
+        });
+
+        DATA.curves.forEach(c => {
+          if (!state.activeSeries[c.id]) return;
+          const col = `var(${c.colorVar})`;
+          const pts = c.vals.map((gv, i) => {
+            const v = isPct ? (gv / DATA.peak) * 100 : gv;
+            return `${mx(i).toFixed(1)},${my(Math.max(lo, v)).toFixed(1)}`;
+          }).join(" ");
+          svgEl.appendChild(mk("polyline", { points: pts, fill: "none", stroke: col, "stroke-width": c.id === "v8" ? 2.6 : 1.9, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+          c.vals.forEach((gv, i) => {
+            const v = isPct ? (gv / DATA.peak) * 100 : gv;
+            svgEl.appendChild(mk("circle", { cx: mx(i), cy: my(Math.max(lo, v)), r: i === state.hoverSizeIdx ? 4.2 : 2.9, fill: col }));
+          });
+        });
+
+        // Invisible hover columns
+        const stepW = (x1 - x0) / (DATA.sizes.length - 1);
+        DATA.sizes.forEach((_, idx) => {
+          const hit = mk("rect", { x: mx(idx) - stepW / 2, y: y0, width: stepW, height: y1 - y0 + 24, fill: "transparent", style: "cursor:pointer" });
+          hit.onmouseenter = () => { state.hoverSizeIdx = idx; render(); };
+          hit.onclick = () => { state.hoverSizeIdx = idx; render(); };
+          svgEl.appendChild(hit);
+        });
+      }
+
+      function renderCI() {
+        svgEl.setAttribute("viewBox", "0 0 680 260");
+        svgEl.innerHTML = "";
+        const cset = DATA.cis[state.ciIdx];
+        const pts = cset.pts;
+        const x0 = 72, x1 = 636, y0 = 24, y1 = 232;
+        const allVals = pts.flatMap(p => [p.lo, p.hi, -1.5, 1.5]);
+        const minV = Math.floor(Math.min(...allVals) - 1);
+        const maxV = Math.ceil(Math.max(...allVals) + 1);
+        const mx = v => x0 + ((v - minV) / (maxV - minV)) * (x1 - x0);
+        const rowH = (y1 - y0) / pts.length;
+
+        // +-1% equivalence band
+        const xM1 = mx(-1), xP1 = mx(1), xZ = mx(0);
+        svgEl.appendChild(mk("rect", { x: xM1, y: y0, width: xP1 - xM1, height: y1 - y0, fill: "var(--w2-warn)", "fill-opacity": 0.11 }));
+        svgEl.appendChild(mk("line", { x1: xZ, y1: y0, x2: xZ, y2: y1, stroke: "var(--n-6)", "stroke-width": 1.2 }));
+        svgEl.appendChild(mk("line", { x1: xM1, y1: y0, x2: xM1, y2: y1, stroke: "var(--w2-warn)", "stroke-width": 1, "stroke-dasharray": "3 3" }));
+        svgEl.appendChild(mk("line", { x1: xP1, y1: y0, x2: xP1, y2: y1, stroke: "var(--w2-warn)", "stroke-width": 1, "stroke-dasharray": "3 3" }));
+        svgEl.appendChild(mk("text", { x: (xM1 + xP1) / 2, y: y0 - 7, "text-anchor": "middle", "font-size": 10, fill: "var(--w2-warn)" }, "±1% 等效带"));
+
+        const step = (maxV - minV) > 16 ? 5 : ((maxV - minV) > 8 ? 2 : 1);
+        for (let t = Math.ceil(minV / step) * step; t <= maxV; t += step) {
+          const tx = mx(t);
+          svgEl.appendChild(mk("line", { x1: tx, y1: y1, x2: tx, y2: y1 + 4, stroke: "var(--n-6)" }));
+          svgEl.appendChild(mk("text", { x: tx, y: y1 + 17, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": 10, fill: "var(--n-6)" }, `${t > 0 ? "+" : ""}${t}%`));
+        }
+
+        pts.forEach((p, idx) => {
+          const cy = y0 + (idx + 0.5) * rowH;
+          svgEl.appendChild(mk("line", { x1: x0, y1: cy, x2: x1, y2: cy, stroke: "var(--n-5)", "stroke-width": 0.7 }));
+          svgEl.appendChild(mk("text", { x: x0 - 10, y: cy + 4, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 10.5, fill: "var(--n-8)" }, `N=${p.N}`));
+          const col = p.lo > 1 ? "var(--w2-c4)" : (p.hi < -1 ? "var(--w2-c7)" : (Math.abs(p.lo) <= 1 && Math.abs(p.hi) <= 1 ? "var(--w2-warn)" : "var(--w2-c3)"));
+          const lx = mx(p.lo), hx = mx(p.hi), cx = mx(p.g);
+          svgEl.appendChild(mk("line", { x1: lx, y1: cy, x2: hx, y2: cy, stroke: col, "stroke-width": 2.4 }));
+          svgEl.appendChild(mk("line", { x1: lx, y1: cy - 4, x2: lx, y2: cy + 4, stroke: col, "stroke-width": 1.6 }));
+          svgEl.appendChild(mk("line", { x1: hx, y1: cy - 4, x2: hx, y2: cy + 4, stroke: col, "stroke-width": 1.6 }));
+          svgEl.appendChild(mk("circle", { cx: cx, cy: cy, r: 4, fill: col }));
+          const lbl = `${p.g >= 0 ? "+" : ""}${p.g.toFixed(2)}%`;
+          svgEl.appendChild(mk("text", { x: Math.min(x1 - 2, hx + 7), y: cy + 3.8, "font-family": "var(--font-mono)", "font-size": 10, fill: "var(--n-9)" }, lbl));
+        });
+      }
+
+      function renderHeatmap() {
+        const hm = DATA.heatmaps[state.hmIdx];
+        const nr = hm.rows.length, nc = hm.cols.length;
+        const H = Math.max(230, 56 + nr * 34);
+        svgEl.setAttribute("viewBox", `0 0 680 ${H}`);
+        svgEl.innerHTML = "";
+        const x0 = 86, y0 = 22, cw = Math.min(82, (560 / nc)), ch = 32;
+        const vals = hm.mat.flat().filter(v => v !== null);
+        const lo = Math.min(...vals), hi = Math.max(...vals);
+
+        hm.cols.forEach((cl, ci) => {
+          svgEl.appendChild(mk("text", { x: x0 + (ci + 0.5) * cw, y: y0 + nr * ch + 18, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": 10.2, fill: "var(--n-7)" }, cl));
+        });
+
+        hm.rows.forEach((rl, ri) => {
+          svgEl.appendChild(mk("text", { x: x0 - 8, y: y0 + (ri + 0.5) * ch + 4, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 10.2, fill: "var(--n-7)" }, rl));
+          hm.cols.forEach((cl, ci) => {
+            const v = hm.mat[ri][ci];
+            const rx = x0 + ci * cw, ry = y0 + ri * ch;
+            const norm = hi > lo ? (v - lo) / (hi - lo) : 1;
+            const isBest = v === hi;
+            const in1pct = v >= 0.99 * hi;
+            const rect = mk("rect", {
+              x: rx + 1.5, y: ry + 1.5, width: cw - 3, height: ch - 3, rx: 3,
+              fill: heatFill(norm),
+              stroke: isBest ? "var(--w2-c4)" : (in1pct ? "var(--w2-warn)" : "transparent"),
+              "stroke-width": isBest ? 2.2 : (in1pct ? 1.2 : 0),
+              style: "cursor:pointer"
+            });
+            rect.onmouseenter = () => { state.hoverHm = { r: rl, c: cl, v, pct: (100 * v / hi).toFixed(2) }; renderFooter(); };
+            svgEl.appendChild(rect);
+            svgEl.appendChild(mk("text", {
+              x: rx + cw / 2, y: ry + ch / 2 + 4, "text-anchor": "middle",
+              "font-family": "var(--font-mono)", "font-size": 10.2,
+              "font-weight": isBest ? "700" : "500", fill: "var(--n-10)",
+              "pointer-events": "none"
+            }, v.toFixed(2)));
+          });
+        });
+      }
+
+      function renderPMU() {
+        svgEl.setAttribute("viewBox", "0 0 680 250");
+        svgEl.innerHTML = "";
+        const m = DATA.pmu[state.pmuKey];
+        const bars = m.bars;
+        const vals = bars.map(b => b.vals[state.pmuSize]);
+        const hi = m.cap || Math.max(...vals, 1) * 1.15;
+        const x0 = 114, x1 = 610, y0 = 18, rowH = 27;
+
+        bars.forEach((b, idx) => {
+          const v = b.vals[state.pmuSize];
+          const by = y0 + idx * rowH;
+          const w = Math.max(2, (v / hi) * (x1 - x0));
+          const col = `var(${b.colorVar})`;
+          svgEl.appendChild(mk("text", { x: x0 - 8, y: by + 15, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 10.5, fill: "var(--n-8)" }, b.name));
+          svgEl.appendChild(mk("rect", { x: x0, y: by + 3, width: w, height: 17, rx: 2.5, fill: col, "fill-opacity": 0.82 }));
+          svgEl.appendChild(mk("text", { x: x0 + w + 6, y: by + 15, "font-family": "var(--font-mono)", "font-size": 10.2, fill: "var(--n-9)" }, `${v < 1 ? v.toFixed(2) : v.toFixed(2)} ${m.unit}`));
+        });
+
+        if (m.cap) {
+          svgEl.appendChild(mk("line", { x1: x1, y1: y0, x2: x1, y2: y0 + bars.length * rowH - 4, stroke: "var(--w2-warn)", "stroke-width": 1.3, "stroke-dasharray": "4 3" }));
+          svgEl.appendChild(mk("text", { x: x1, y: y0 - 4, "text-anchor": "end", "font-size": 9.8, fill: "var(--w2-warn)" }, "理论上限 32"));
+        }
+      }
+
+      function renderFooter() {
+        footEl.innerHTML = "";
+        if (state.tab === "curve") {
+          const leg = document.createElement("div");
+          leg.className = "w2-legend";
+          DATA.curves.forEach(c => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = state.activeSeries[c.id] ? "w2-legend-btn" : "w2-legend-btn is-off";
+            const dot = document.createElement("span");
+            dot.className = "w2-dot";
+            dot.style.background = `var(${c.colorVar})`;
+            btn.appendChild(dot);
+            btn.appendChild(document.createTextNode(c.name));
+            btn.onclick = () => { state.activeSeries[c.id] = !state.activeSeries[c.id]; render(); };
+            leg.appendChild(btn);
+          });
+          footEl.appendChild(leg);
+
+          const ro = document.createElement("div");
+          ro.className = "w2-readout";
+          const sz = DATA.sizes[state.hoverSizeIdx];
+          const h = document.createElement("strong");
+          h.textContent = `N=${sz}：`;
+          ro.appendChild(h);
+          DATA.curves.filter(c => state.activeSeries[c.id]).forEach(c => {
+            const gv = c.vals[state.hoverSizeIdx];
+            const sp = document.createElement("span");
+            sp.textContent = state.unit === "pct"
+              ? `${c.id}=${(100 * gv / DATA.peak).toFixed(1)}%`
+              : `${c.id}=${gv.toFixed(2)}`;
+            ro.appendChild(sp);
+          });
+          footEl.appendChild(ro);
+        } else if (state.tab === "ci") {
+          const note = document.createElement("div");
+          note.className = "w2-note";
+          const cset = DATA.cis[state.ciIdx];
+          const st = document.createElement("strong");
+          st.textContent = "配对诊断解读：";
+          note.appendChild(st);
+          note.appendChild(document.createTextNode(cset.note));
+          footEl.appendChild(note);
+        } else if (state.tab === "heatmap") {
+          const hm = DATA.heatmaps[state.hmIdx];
+          if (state.hoverHm) {
+            const ro = document.createElement("div");
+            ro.className = "w2-readout";
+            const st = document.createElement("strong");
+            st.textContent = `${state.hoverHm.r} × ${state.hoverHm.c}：`;
+            ro.appendChild(st);
+            ro.appendChild(document.createTextNode(`${state.hoverHm.v.toFixed(2)} GFLOPS（达本表峰值的 ${state.hoverHm.pct}%）`));
+            footEl.appendChild(ro);
+          }
+          const note = document.createElement("div");
+          note.className = "w2-note";
+          const st = document.createElement("strong");
+          st.textContent = "琥珀色外框表示 ≥99% 同批峰值高原，绿框为本表最高点：";
+          note.appendChild(st);
+          note.appendChild(document.createTextNode(hm.note));
+          footEl.appendChild(note);
+        } else {
+          const m = DATA.pmu[state.pmuKey];
+          const note = document.createElement("div");
+          note.className = "w2-note";
+          const st = document.createElement("strong");
+          st.textContent = `N=${state.pmuSize} · ${m.label}：`;
+          note.appendChild(st);
+          note.appendChild(document.createTextNode(m.note));
+          footEl.appendChild(note);
+        }
+      }
+
+      function render() {
+        root.querySelectorAll(".w2-tab").forEach(b => {
+          b.className = b.dataset.tab === state.tab ? "w2-tab is-active" : "w2-tab";
+          b.onclick = () => { state.tab = b.dataset.tab; render(); };
+        });
+        renderSub();
+        if (state.tab === "curve") renderCurve();
+        else if (state.tab === "ci") renderCI();
+        else if (state.tab === "heatmap") renderHeatmap();
+        else renderPMU();
+        renderFooter();
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>

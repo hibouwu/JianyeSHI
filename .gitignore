@@ -2,3 +2,5 @@ node_modules/
 notes/
 .DS_Store
 *.swp
+worker/.wrangler/
+/.wrangler/

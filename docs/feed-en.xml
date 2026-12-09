@@ -10,24 +10,5 @@
     <name>Jianye Shi</name>
     <email>shijianye201908@163.com</email>
   </author>
-  <entry>
-    <title>Moving the resume to PDF, keeping this space for weekly notes</title>
-    <link href="https://hibouwu.github.io/JianyeSHI/posts/opening-note-en.html"/>
-    <id>https://hibouwu.github.io/JianyeSHI/posts/opening-note-en.html</id>
-    <updated>2026-11-30T00:00:00Z</updated>
-    <summary>Keeping CV details in the PDF and using the site for weekly notes on CUDA kernels, Blackwell hardware, and compiler frontends.</summary>
-    <content type="html">&lt;p&gt;The previous version of this site read too much like a web resume. Listing education, internship bullets, and project summaries duplicated what is already in the PDF resume, and every update meant editing the same facts twice.&lt;/p&gt;
 
-&lt;p&gt;I moved the full background into the PDF linked at the top and turned the site into a place for weekly notes. When I run into something concrete while writing CUDA kernels, reading SASS, or debugging the PTX-to-LLVM IR frontend, I will write it down here.&lt;/p&gt;
-
-&lt;p&gt;I plan to publish one note a week, short or long. Some posts will cover multi-day microbenchmarks, while others may examine a single &lt;span class=&quot;math-inline&quot;&gt;\(BM \times BN\)&lt;/span&gt; tile layout, a &lt;code&gt;tcgen05&lt;/code&gt; instruction modifier, or a barrier wait helper:&lt;/p&gt;
-
-&lt;pre data-lang=&quot;cuda&quot;&gt;&lt;code class=&quot;language-cuda&quot;&gt;&lt;span class=&quot;tok-com&quot;&gt;// Future notes will include kernel snippets and disassembly checks.&lt;/span&gt;
-&lt;span class=&quot;tok-kw&quot;&gt;__device__&lt;/span&gt; &lt;span class=&quot;tok-kw&quot;&gt;inline&lt;/span&gt; &lt;span class=&quot;tok-kw&quot;&gt;void&lt;/span&gt; wait_tma_stage(&lt;span class=&quot;tok-kw&quot;&gt;uint64_t&lt;/span&gt;* mbar, &lt;span class=&quot;tok-kw&quot;&gt;uint32_t&lt;/span&gt; phase) {
-  &lt;span class=&quot;tok-kw&quot;&gt;asm&lt;/span&gt; &lt;span class=&quot;tok-kw&quot;&gt;volatile&lt;/span&gt;(&lt;span class=&quot;tok-str&quot;&gt;&amp;quot;mbarrier.try_wait.parity.shared::cta.b64 %0, [%1], %2;\n&amp;quot;&lt;/span&gt;
-               : : &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;r&amp;quot;&lt;/span&gt;(&lt;span class=&quot;tok-num&quot;&gt;0&lt;/span&gt;), &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;r&amp;quot;&lt;/span&gt;(static_cast&amp;lt;&lt;span class=&quot;tok-kw&quot;&gt;uint32_t&lt;/span&gt;&amp;gt;(__cvta_generic_to_shared(mbar))), &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;r&amp;quot;&lt;/span&gt;(phase));
-}&lt;/code&gt;&lt;/pre&gt;
-
-&lt;p&gt;Keeping these notes close to the experiments makes them easier to verify and revisit later.&lt;/p&gt;</content>
-  </entry>
 </feed>

@@ -12,7 +12,11 @@ For a quick local preview:
 python3 -m http.server 8000 --directory docs
 ```
 
-The homepage uses `docs/minimal.css`, with no JavaScript or external fonts.
+The homepage uses `docs/minimal.css` and works without JavaScript.
+To enable analytics, set `websiteId` and `scriptUrl` in `docs/analytics.js`
+from the website’s Umami tracking code. On the published site, Umami counts
+page views and clicks on CV, GitHub profile, and email links. Local previews
+skip analytics.
 Its HTML has no Jekyll front matter and can be previewed directly without a build.
 `docs/.nojekyll` tells GitHub Pages to serve `docs/` as-is, without running
 Jekyll. The old Jekyll config, theme, layout and committed `_site/` output were
@@ -48,6 +52,23 @@ for manual copying if clipboard access fails. Email links work without JavaScrip
 Run `node tests/contact.test.mjs` to check links, cross-page anchors and clipboard
 success/fallback behavior. Browser checks also cover both contact languages at
 320, 390, 768 and 1440px widths.
+
+## Public lifetime article counts
+
+The [blog with public article counts](https://jianyes.pages.dev/) forwards
+requests through the Pages service binding in `pages/` to the existing
+Cloudflare Worker in `worker/`. The [original Worker address](https://jianyeshi-blog.jianyeshi-blog.workers.dev/)
+serves the same published GitHub Pages site and shares the same article totals.
+Each successful GET of an article through the Worker adds one
+to its lifetime total in a SQLite-backed Durable Object. Translations share
+the same total. Lists read the count without incrementing it. Direct visits to
+the GitHub Pages origin bypass the Worker, and visits before deployment have
+no recorded count.
+
+From the repository root, run `npx wrangler@4 dev --config worker/wrangler.jsonc`
+to preview with a local database, or `npx wrangler@4 deploy --config worker/wrangler.jsonc`
+to publish to the signed-in Cloudflare account. The production database is
+separate from local preview data.
 
 ## Yohaku-inspired blog structure
 

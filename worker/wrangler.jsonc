@@ -1,0 +1,7 @@
+{
+  "name": "jianyeshi-blog",
+  "main": "counter.mjs",
+  "compatibility_date": "2026-03-01",
+  "durable_objects": { "bindings": [{ "name": "TOTALS", "class_name": "ArticleTotals" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ArticleTotals"] }]
+}

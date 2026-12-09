@@ -628,6 +628,13 @@ a:hover .arrow {
   text-align: center;
 }
 
+.article-widget {
+  padding: 14px 16px;
+  background: var(--n-2);
+  border: 1px solid var(--n-5);
+  border-radius: 6px;
+}
+
 .article-body table {
   width: 100%;
   margin: 22px 0;

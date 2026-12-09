@@ -12,7 +12,7 @@ const topicsOutDir = path.join(docsDir, 'topics');
 
 const SITE_URL = 'https://hibouwu.github.io/JianyeSHI';
 const EMAIL = 'shijianye201908@163.com';
-const CSS_VERSION = '20261202-figures';
+const CSS_VERSION = '20261208-widgets';
 const ICON_VERSION = '20260812';
 const TOP_NOTE = 'Systems · Compilers · Architecture';
 const GENERATED_COMMENT =
@@ -274,6 +274,25 @@ function splitTableRow(line) {
   return trimmed.split('|').map((cell) => cell.trim());
 }
 
+function extractHtmlWidget(relSrc) {
+  const widgetPath = path.resolve(postsSrcDir, relSrc);
+  const relToPosts = path.relative(postsSrcDir, widgetPath);
+  if (relToPosts.startsWith('..') || path.isAbsolute(relToPosts) || !fs.existsSync(widgetPath)) {
+    throw new Error(`${widgetPath}: missing HTML widget`);
+  }
+  const raw = fs.readFileSync(widgetPath, 'utf8');
+  const styles = Array.from(raw.matchAll(/<style\b[^>]*>[\s\S]*?<\/style>/gi), (m) => m[0]).join('\n');
+  const bodyMatch = raw.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
+  const bodyInner = bodyMatch
+    ? bodyMatch[1].trim()
+    : raw
+        .replace(/<!doctype[^>]*>/gi, '')
+        .replace(/<\/?(?:html|head)\b[^>]*>/gi, '')
+        .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
+        .trim();
+  return `<div class="article-widget">\n${styles ? `${styles}\n` : ''}${bodyInner}\n</div>`;
+}
+
 function renderMarkdown(md, state = { hasMath: false }) {
   const lines = md.replace(/\r\n/g, '\n').split('\n');
   const blocks = [];
@@ -398,14 +417,20 @@ function renderMarkdown(md, state = { hasMath: false }) {
       continue;
     }
 
-    // Standalone image -> figure with optional caption
+    // Standalone image or interactive HTML widget -> figure with optional caption
     const figMatch = line.match(/^!\[([^\]]*)\]\(([^)\s]+)\)\s*$/);
     if (figMatch) {
       const [, alt, src] = figMatch;
       const caption = alt ? `\n  <figcaption>${renderInline(alt, state)}</figcaption>` : '';
-      blocks.push(
-        `<figure class="article-figure">\n  <img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy">${caption}\n</figure>`,
-      );
+      if (/\.html?$/i.test(src)) {
+        blocks.push(
+          `<figure class="article-figure article-figure-widget">\n${extractHtmlWidget(src)}${caption}\n</figure>`,
+        );
+      } else {
+        blocks.push(
+          `<figure class="article-figure">\n  <img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy">${caption}\n</figure>`,
+        );
+      }
       i += 1;
       continue;
     }
@@ -606,6 +631,7 @@ function renderHead({ title, description, assetPrefix, hrefs, alternates = LANG_
   <link rel="icon" type="image/png" href="${assetPrefix}favicon.png?v=${ICON_VERSION}" sizes="512x512">
   <link rel="apple-touch-icon" href="${assetPrefix}apple-touch-icon.png?v=${ICON_VERSION}">
   <link rel="stylesheet" href="${assetPrefix}minimal.css?v=${CSS_VERSION}">
+  <script defer src="${assetPrefix}analytics.js"></script>
 ${feedLinks}
 ${altLinks}
   <link rel="alternate" hreflang="x-default" href="${hrefs[alternates.includes(DEFAULT_LANG) ? DEFAULT_LANG : alternates[0]]}">${katexHead}
@@ -626,7 +652,7 @@ ${links}
 function renderFooter(cfg) {
   return `    <footer class="site-footer">
       <p>© 2026 ${cfg.author}</p>
-      <a href="mailto:${EMAIL}">${EMAIL}</a>
+      <a data-umami-event="email-click" href="mailto:${EMAIL}">${EMAIL}</a>
     </footer>`;
 }
 
@@ -733,8 +759,8 @@ function renderIndexPage(lang, allPosts, activeTopicId = null) {
 
   const visiblePosts = isTopic ? allPosts.filter((p) => p.topic === activeTopicId) : allPosts;
   const cvHreflang = cfg.cv.hreflang ? ` hreflang="${cfg.cv.hreflang}"` : '';
-  const linksHtml = `<a class="text-link" href="${assetPrefix}${cfg.cv.href}"${cvHreflang} target="_blank" rel="noreferrer">${cfg.cv.label}<span class="arrow" aria-hidden="true">↗</span></a>
-          <a class="text-link" href="https://github.com/hibouwu" target="_blank" rel="noreferrer">GitHub<span class="arrow" aria-hidden="true">↗</span></a>
+  const linksHtml = `<a class="text-link" data-umami-event="cv-click" href="${assetPrefix}${cfg.cv.href}"${cvHreflang} target="_blank" rel="noreferrer">${cfg.cv.label}<span class="arrow" aria-hidden="true">↗</span></a>
+          <a class="text-link" data-umami-event="github-click" href="https://github.com/hibouwu" target="_blank" rel="noreferrer">GitHub<span class="arrow" aria-hidden="true">↗</span></a>
           <a class="text-link" href="${assetPrefix}${cfg.feedFile}">RSS</a>
           <a class="text-link" href="${assetPrefix}${cfg.contactFile}">${cfg.contactLabel}</a>`;
 

@@ -635,6 +635,70 @@ a:hover .arrow {
   border-radius: 6px;
 }
 
+.article-details {
+  margin: 22px 0;
+  border: 1px solid var(--n-5);
+  border-radius: 5px;
+  background: var(--n-2);
+  overflow: hidden;
+}
+
+.article-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  font-size: 1.03125rem;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--n-8);
+  transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.article-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.article-details > summary::after {
+  content: "+";
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 1.0625rem;
+  line-height: 1;
+  color: var(--n-6);
+  transition: color 0.18s ease;
+}
+
+.article-details[open] > summary::after {
+  content: "−";
+}
+
+.article-details > summary:hover {
+  color: var(--accent);
+  background: var(--n-3);
+}
+
+.article-details > summary:hover::after {
+  color: var(--accent);
+}
+
+.article-details-body {
+  padding: 16px 18px 18px;
+  border-top: 1px solid var(--n-5);
+  background: var(--n-1);
+  font-size: 1.0625rem;
+  line-height: 1.74;
+  color: var(--n-8);
+}
+
+.article-details-body > :last-child {
+  margin-bottom: 0;
+}
+
 .article-body table {
   width: 100%;
   margin: 22px 0;

@@ -12,7 +12,7 @@ const topicsOutDir = path.join(docsDir, 'topics');
 
 const SITE_URL = 'https://hibouwu.github.io/JianyeSHI';
 const EMAIL = 'shijianye201908@163.com';
-const CSS_VERSION = '20261208-widgets';
+const CSS_VERSION = '20261210-details';
 const ICON_VERSION = '20260812';
 const TOP_NOTE = 'Systems · Compilers · Architecture';
 const GENERATED_COMMENT =
@@ -259,6 +259,7 @@ function renderInline(text, state) {
   // Bold then italic
   html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   html = html.replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, '$1<em>$2</em>');
+  html = html.replace(/&lt;br\s*\/?&gt;/gi, '<br>');
 
   html = html.replace(/\u0000MATH(\d+)\u0000/g, (_, idx) => mathTokens[Number(idx)]);
   html = html.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codeTokens[Number(idx)]);
@@ -417,6 +418,43 @@ function renderMarkdown(md, state = { hasMath: false }) {
       continue;
     }
 
+    // Collapsible <details> block (collapsed by default unless `open` is present)
+    const detailsOpenMatch = line.match(/^\s*<details(\s+open)?>\s*$/i);
+    if (detailsOpenMatch) {
+      const openAttr = detailsOpenMatch[1] ? ' open' : '';
+      i += 1;
+      while (i < lines.length && !lines[i].trim()) {
+        i += 1;
+      }
+      let summaryHtml = '展开详情';
+      if (i < lines.length) {
+        const summaryMatch = lines[i].match(/^\s*<summary>([\s\S]*?)<\/summary>\s*$/i);
+        if (summaryMatch) {
+          summaryHtml = renderInline(summaryMatch[1].trim(), state);
+          i += 1;
+        }
+      }
+      const innerLines = [];
+      let depth = 1;
+      while (i < lines.length && depth > 0) {
+        if (/^\s*<details(?:\s+open)?>\s*$/i.test(lines[i])) {
+          depth += 1;
+          innerLines.push(lines[i]);
+        } else if (/^\s*<\/details>\s*$/i.test(lines[i])) {
+          depth -= 1;
+          if (depth > 0) innerLines.push(lines[i]);
+        } else {
+          innerLines.push(lines[i]);
+        }
+        i += 1;
+      }
+      const inner = renderMarkdown(innerLines.join('\n'), state);
+      blocks.push(
+        `<details class="article-details"${openAttr}>\n  <summary>${summaryHtml}</summary>\n  <div class="article-details-body">\n${inner.html}\n  </div>\n</details>`,
+      );
+      continue;
+    }
+
     // Standalone image or interactive HTML widget -> figure with optional caption
     const figMatch = line.match(/^!\[([^\]]*)\]\(([^)\s]+)\)\s*$/);
     if (figMatch) {
@@ -447,6 +485,7 @@ function renderMarkdown(md, state = { hasMath: false }) {
       !/^\s*[-*]\s+/.test(lines[i]) &&
       !/^\s*\d+\.\s+/.test(lines[i]) &&
       !/^\s*(?:---|\*\*\*)\s*$/.test(lines[i]) &&
+      !/^\s*<details(?:\s+open)?>\s*$/i.test(lines[i]) &&
       !/^!\[[^\]]*\]\([^)\s]+\)\s*$/.test(lines[i])
     ) {
       paraLines.push(lines[i].trim());

@@ -109,7 +109,17 @@ for (const page of [...rootPages, ...postPages, ...topicPages]) {
     assert.ok(html.includes('<figure class="article-figure">'), `${page}: expected figure wrapper`);
     assert.ok(html.includes('class="article-widget"'), `${page}: expected inline article-widget container`);
     assert.ok(html.includes('class="wave1-widget"'), `${page}: expected wave1-widget content`);
+    assert.ok(html.includes('<details class="article-details">'), `${page}: expected default-collapsed details block`);
     for (const fig of [
+      'gemm-zen4-arch.svg',
+      'gemm-v0-set-conflict.svg',
+      'data-v2-bs-scalar.svg',
+      'data-v2b-bs-autovec.svg',
+      'data-v5-abba.svg',
+      'data-v7-abba.svg',
+      'data-v8-abba.svg',
+      'data-v9-abba.svg',
+      'zen4-microarch-chipsandcheese.png',
       'gemm-v2-blocked.svg',
       'gemm-v2b-autovec.svg',
       'gemm-v3-avx2-8x8.svg',

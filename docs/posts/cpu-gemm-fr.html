@@ -1902,14 +1902,10 @@ __mmask16 hi = cols &gt; <span class="tok-num">16</span> ? column_mask(cols - <s
 <li><strong>Trois comparaisons contrôlées de part et d’autre de la frontière L1d</strong> : <code>4×32</code> lit <code>144 B</code> par pas, situant la ligne rouge des <code>32 KiB</code> du L1d à <code>KC = 32768 / 144 ≈ 227</code> (pointillés rouges à droite). Trois groupes issus du même lot de recherche résument le comportement :</li>
 </ul>
 
-<table>
-<thead><tr><th>Question testée</th><th>Conditions fixes du même lot</th><th>Moyenne géométrique sur 5 tailles (GFLOPS)</th><th>Conclusion mesurée</th></tr></thead>
-<tbody>
-<tr><td>Le débit recule-t-il quand <code>KC</code> franchit les <code>32 KiB</code> L1d ?</td><td><code>4×32, MC=24, NC=1024, pfa=2, pfb=2</code> fixes</td><td><code>KC=192</code> (<code>27 KiB</code>) : <code>69.61</code><br><code>KC=256</code> (<code>36 KiB</code>) : <code>69.60</code><br><code>KC=384</code> (<code>54 KiB</code>) : <code>69.84</code></td><td>Volume doublé jusqu’à <code>54 KiB</code> au-delà du L1d sans baisse, même <code>+0.33%</code></td></tr>
-<tr><td>La sonde profonde <code>KC=768</code> bat-elle le pic au voisinage L1d ?</td><td>4 passes du même lot, même préchargement et barrière</td><td><code>4×32, MC=128, NC=2048, KC=768</code> : <code>70.20</code><br><code>4×16, MC=128, NC=2048, KC=768</code> : <code>70.12</code><br><code>4×32, MC=48, NC=1024, KC=384</code> : <code>69.91</code></td><td><code>4×32</code> (pourtant mis à <code>0</code> par le calcul entier par voies) avec <code>KC=768</code> obtient le meilleur débit</td></tr>
-<tr><td>Quel effet du préchargement logiciel sur le plateau ?</td><td>8 passes finales, <code>4×32, MC=128, NC=2048, KC=768</code> fixes</td><td>Préchargement coupé <code>0,0,0,0,0</code> : <code>70.35</code><br><code>pfa=1, pka=1, pkb=1</code> : <code>70.35</code><br><code>pfa=2, pfb=2, pka=1, pkb=1</code> : <code>70.18</code></td><td>Écart de seulement <code>0.01%–0.24%</code> au sommet ; sélection finale <code>4×32, MC=128, NC=2048, KC=768, fence=1</code> (préchargement coupé)</td></tr>
-</tbody>
-</table>
+<figure class="article-figure">
+  <img src="res/cpu-gemm/data-v8-l1d-checks-fr.svg" alt="Contrôles de v8 sur la frontière L1d de 32 KiB, la sonde profonde KC=768 et le préchargement logiciel (moyenne géométrique sur 5 tailles)" loading="lazy">
+  <figcaption>Contrôles de v8 sur la frontière L1d de 32 KiB, la sonde profonde KC=768 et le préchargement logiciel (moyenne géométrique sur 5 tailles)</figcaption>
+</figure>
 
 <details class="article-details">
   <summary>Précisions : classement complet des 12 formes AVX-512 et différence sur matériel 512-bit natif</summary>
@@ -2615,35 +2611,19 @@ __mmask16 hi = cols &gt; <span class="tok-num">16</span> ? column_mask(cols - <s
 
 <p>Débits médians mesurés sur les 10 tailles de test pour la seconde moitié et les deux références <code>OpenBLAS 0.3.29</code> monothread (en GFLOPS, <code>v4</code> et <code>OpenBLAS</code> remesurés dans le même lot) :</p>
 
-<table>
-<thead><tr><th>Version et configuration figée</th><th>N=64</th><th>N=128</th><th>N=256</th><th>N=511</th><th>N=512</th><th>N=513</th><th>N=1023</th><th>N=1024</th><th>N=1025</th><th>N=2048</th></tr></thead>
-<tbody>
-<tr><td><code>v4</code> (AVX2 <code>8×8</code>, <code>MC=128, NC=2048, KC=768</code>)</td><td>48.14</td><td>55.42</td><td>59.81</td><td>60.72</td><td>60.91</td><td>58.60</td><td>60.88</td><td>60.15</td><td>59.99</td><td>61.01</td></tr>
-<tr><td><code>v5</code> (AVX2 <code>8×8</code> + dépliage 4×, <code>MC=192, NC=2048, KC=1024</code>)</td><td>48.05</td><td>55.51</td><td>59.83</td><td>61.20</td><td>61.11</td><td>58.86</td><td>62.86</td><td>62.61</td><td>59.84</td><td>61.82</td></tr>
-<tr><td><code>v6</code> (AVX2 <code>8×8</code> + prefetch <code>pfa=4</code>, <code>MC=192, NC=2048, KC=1024</code>)</td><td>48.51</td><td>55.62</td><td>60.14</td><td>61.48</td><td>61.58</td><td>59.27</td><td>63.13</td><td>63.03</td><td>60.17</td><td>62.43</td></tr>
-<tr><td><code>v7</code> (AVX2 <code>6×16, fence=1</code>, <code>MC=126, NC=2048, KC=768</code>)</td><td>52.60</td><td>61.89</td><td>68.00</td><td>70.01</td><td>70.89</td><td>68.36</td><td>71.05</td><td>71.65</td><td>70.13</td><td>72.54</td></tr>
-<tr><td><code>v8</code> (AVX-512 <code>4×32, fence=1</code>, <code>MC=128, NC=2048, KC=768</code>)</td><td>57.48</td><td>64.99</td><td>69.26</td><td>71.45</td><td>72.01</td><td>67.41</td><td>72.67</td><td>73.06</td><td>70.46</td><td>73.28</td></tr>
-<tr><td><code>v9</code> (AVX-512 asm <code>12×32</code>, <code>MC=24, NC=1536, KC=256</code>)</td><td>50.92</td><td>62.35</td><td>67.11</td><td>70.14</td><td>70.93</td><td>65.11</td><td>69.05</td><td>70.15</td><td>65.07</td><td>69.92</td></tr>
-<tr><td><code>openblas_avx2</code> (1T, <code>Zen</code> asm <code>16×6</code>)</td><td>49.81</td><td>59.06</td><td>66.20</td><td>66.91</td><td>69.92</td><td>68.38</td><td>70.01</td><td>72.14</td><td>70.84</td><td>72.90</td></tr>
-<tr><td><code>openblas</code> (1T, <code>Cooperlake</code> AVX-512 <code>16×24</code>, famille <code>16×4</code>)</td><td>73.33</td><td>64.49</td><td>67.40</td><td>65.72</td><td>68.64</td><td>67.03</td><td>66.78</td><td>68.98</td><td>67.38</td><td>69.30</td></tr>
-</tbody>
-</table>
+<figure class="article-figure">
+  <img src="res/cpu-gemm/data-wave2-throughput-fr.svg" alt="Courbes de débit médian sur 10 tailles pour v4 à v9 et les deux références OpenBLAS 1T" loading="lazy">
+  <figcaption>Courbes de débit médian sur 10 tailles pour v4 à v9 et les deux références OpenBLAS 1T</figcaption>
+</figure>
 
 <p>Évolution des compteurs microarchitecturaux principaux à <code>N=1024</code> (et <code>N=2048</code> entre parenthèses, relevés <code>perf</code> dédiés) :</p>
 
-<table>
-<thead><tr><th>Version</th><th>IPC</th><th>FLOP/cycle effectifs</th><th>% du pic théorique</th><th>Défauts demande L1d</th><th>Défauts L1 DTLB / 1000 cyc.</th><th>File charg. pleine</th><th>Ordonnanceur FP plein</th></tr></thead>
-<tbody>
-<tr><td><code>v4</code></td><td>4.27 (4.31)</td><td>25.0 (25.6)</td><td>78.1% (79.9%)</td><td>1.14% (1.22%)</td><td>13.3 (11.7)</td><td>24.1% (24.9%)</td><td>0.00% (0.00%)</td></tr>
-<tr><td><code>v5</code></td><td>3.75 (3.74)</td><td>25.6 (25.8)</td><td>80.1% (80.7%)</td><td>0.89% (0.84%)</td><td>8.58 (8.87)</td><td>1.16% (1.56%)</td><td>0.00% (0.00%)</td></tr>
-<tr><td><code>v6</code></td><td>3.91 (3.89)</td><td>26.1 (26.2)</td><td>81.5% (81.8%)</td><td>0.74% (0.64%)</td><td>9.38 (7.69)</td><td>1.05% (0.86%)</td><td>0.00% (0.00%)</td></tr>
-<tr><td><code>v7</code></td><td>4.05 (4.03)</td><td>29.9 (30.2)</td><td>93.3% (94.3%)</td><td>0.43% (0.33%)</td><td>8.10 (6.82)</td><td>0.81% (0.68%)</td><td>0.00% (0.00%)</td></tr>
-<tr><td><code>v8</code></td><td>2.06 (2.01)</td><td>30.4 (30.4)</td><td>95.1% (95.1%)</td><td>2.45% (2.14%)</td><td>3.84 (2.67)</td><td>0.38% (0.45%)</td><td>0.96% (0.54%)</td></tr>
-<tr><td><code>v9</code></td><td>1.68 (1.65)</td><td>29.3 (29.0)</td><td>91.5% (90.6%)</td><td>3.04% (3.15%)</td><td>1.25 (1.08)</td><td>1.73% (2.12%)</td><td>10.6% (12.0%)</td></tr>
-</tbody>
-</table>
+<figure class="article-figure">
+  <img src="res/cpu-gemm/data-wave2-pmu-fr.svg" alt="Évolution des six compteurs PMU de v4 à v9 à N=1024 et N=2048 entre parenthèses" loading="lazy">
+  <figcaption>Évolution des six compteurs PMU de v4 à v9 à N=1024 et N=2048 entre parenthèses</figcaption>
+</figure>
 
-<p>Trois contrastes apparents entre ce tableau et l’onglet PMU du panneau interactif méritent d’être relevés :</p>
+<p>Trois contrastes apparents entre cette figure et l’onglet PMU du panneau interactif méritent d’être relevés :</p>
 
 <ul>
 <li><strong>L’<code>IPC</code> de <code>v8</code> (<code>2.06</code>) est divisé par deux face à <code>v7</code> (<code>4.05</code>), mais le calcul monte à <code>30.4 FLOP/cycle</code></strong> : l’<code>IPC</code> ne compte que le nombre d’instructions retirées par cycle, sans distinguer leur largeur. En 512-bit <code>ZMM</code>, chaque FMA de <code>v8</code> exécute <code>32 FLOP</code> (le double des <code>16 FLOP</code> d’une instruction <code>YMM</code> de <code>v7</code>) et le nombre de chargements est divisé par deux : retirer environ <code>2</code> instructions larges par cycle suffit donc à délivrer un débit supérieur.</li>
@@ -2655,7 +2635,7 @@ __mmask16 hi = cols &gt; <span class="tok-num">16</span> ? column_mask(cols - <s
 
 <ol>
 <li><strong>Panne ou désaccord sur une autre machine</strong> : exécuter un binaire AVX-512 compilé hors ligne sur un CPU dépourvu d’AVX-512 provoque immédiatement une exception d’instruction illégale (<code>SIGILL</code>). Même avec un jeu d’instructions compatible, des pipelines 512-bit natifs ou d’autres capacités L2/L3 décalent la forme optimale du micro-bloc et les dimensions des macro-blocs.</li>
-<li><strong>Inversion sur petites matrices par packing inconditionnel</strong> : comme le montre la colonne <code>N=64</code> du tableau récapitulatif, <code>v8</code> (<code>57.48 GFLOPS</code>), pourtant meilleur sur grandes matrices, reste nettement derrière <code>openblas</code> (<code>73.33 GFLOPS</code>) qui dispose d’un chemin direct sans packing, et même derrière <code>v3</code> (<code>60.17 GFLOPS</code>). Quand trois matrices tiennent en <code>48 KiB</code> et s’exécutent directement en moins de <code>9 µs</code>, exécuter <code>pack_a / pack_b</code> sans seuil ajoute une copie purement déficitaire.</li>
+<li><strong>Inversion sur petites matrices par packing inconditionnel</strong> : comme le montre la courbe récapitulative à <code>N=64</code>, <code>v8</code> (<code>57.48 GFLOPS</code>), pourtant meilleur sur grandes matrices, reste nettement derrière <code>openblas</code> (<code>73.33 GFLOPS</code>) qui dispose d’un chemin direct sans packing, et même derrière <code>v3</code> (<code>60.17 GFLOPS</code>). Quand trois matrices tiennent en <code>48 KiB</code> et s’exécutent directement en moins de <code>9 µs</code>, exécuter <code>pack_a / pack_b</code> sans seuil ajoute une copie purement déficitaire.</li>
 <li><strong>Dérive brutale des paramètres optimaux en multicœur et double CCD</strong> : le réglage monocœur <code>MC=128</code> ne découpe que 2 macro-blocs de lignes à <code>N=256</code>, laissant 14 cœurs inactifs en parallélisme par lignes sur 16 cœurs. De plus, nos 16 cœurs physiques se répartissent sur deux chiplets distincts (deux CCD de 8 cœurs chacun, dotés de leur propre L3 de <code>32 MiB</code>) : l’équilibrage par vagues, le packing coopératif des panneaux et l’isolation mémoire inter-CCD modifient profondément la forme optimale du micro-bloc et les paramètres de découpage 3D.</li>
 </ol>
 

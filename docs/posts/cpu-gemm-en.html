@@ -1902,14 +1902,10 @@ __mmask16 hi = cols &gt; <span class="tok-num">16</span> ? column_mask(cols - <s
 <li><strong>Three controlled comparisons across the L1d boundary</strong>: <code>4×32</code> reads <code>144 B</code> per step, placing the <code>32 KiB</code> L1d boundary at <code>KC = 32768 / 144 ≈ 227</code> (red dashed line on the right). Three comparisons from the same tuning logs show:</li>
 </ul>
 
-<table>
-<thead><tr><th>Question Tested</th><th>Fixed Conditions in Batch</th><th>5-Size Geometric Mean (GFLOPS)</th><th>Observed Outcome</th></tr></thead>
-<tbody>
-<tr><td>Does crossing the <code>32 KiB</code> L1d <code>KC</code> line hurt throughput?</td><td>Fixed <code>4×32, MC=24, NC=1024, pfa=2, pfb=2</code></td><td><code>KC=192</code> (<code>27 KiB</code>): <code>69.61</code><br><code>KC=256</code> (<code>36 KiB</code>): <code>69.60</code><br><code>KC=384</code> (<code>54 KiB</code>): <code>69.84</code></td><td>Doubling micropanels past the boundary to <code>54 KiB</code> does not drop throughput (<code>+0.33%</code> higher)</td></tr>
-<tr><td>Does deep probe <code>KC=768</code> beat L1d-neighborhood peaks?</td><td>4-round retest, same prefetch and fence</td><td><code>4×32, MC=128, NC=2048, KC=768</code>: <code>70.20</code><br><code>4×16, MC=128, NC=2048, KC=768</code>: <code>70.12</code><br><code>4×32, MC=48, NC=1024, KC=384</code>: <code>69.91</code></td><td><code>4×32</code> (zero-floored by classic integer-way math) paired with <code>KC=768</code> achieves highest throughput</td></tr>
-<tr><td>How much does software prefetch matter on the plateau?</td><td>8-round final check, fixed <code>4×32, MC=128, NC=2048, KC=768</code></td><td>All prefetch off <code>0,0,0,0,0</code>: <code>70.35</code><br><code>pfa=1, pka=1, pkb=1</code>: <code>70.35</code><br><code>pfa=2, pfb=2, pka=1, pkb=1</code>: <code>70.18</code></td><td>Prefetch swing on the plateau is <code>0.01%-0.24%</code>; final lock is <code>4×32, MC=128, NC=2048, KC=768, fence=1</code> (prefetch off)</td></tr>
-</tbody>
-</table>
+<figure class="article-figure">
+  <img src="res/cpu-gemm/data-v8-l1d-checks-en.svg" alt="v8 controlled checks across the 32 KiB L1d boundary, KC=768 deep probe, and software prefetch toggles (5-size geomean GFLOPS)" loading="lazy">
+  <figcaption>v8 controlled checks across the 32 KiB L1d boundary, KC=768 deep probe, and software prefetch toggles (5-size geomean GFLOPS)</figcaption>
+</figure>
 
 <details class="article-details">
   <summary>Details: Stage A screening of all 12 AVX-512 shapes and differences on native dual 512-bit cores</summary>
@@ -2615,35 +2611,19 @@ __mmask16 hi = cols &gt; <span class="tok-num">16</span> ? column_mask(cols - <s
 
 <p>Median throughput across all 10 sizes for the second-half versions and both 1T <code>OpenBLAS 0.3.29</code> baselines (GFLOPS; <code>v4</code> and <code>OpenBLAS</code> re-measured in the same second-half batch):</p>
 
-<table>
-<thead><tr><th>Version and Locked Configuration</th><th>N=64</th><th>N=128</th><th>N=256</th><th>N=511</th><th>N=512</th><th>N=513</th><th>N=1023</th><th>N=1024</th><th>N=1025</th><th>N=2048</th></tr></thead>
-<tbody>
-<tr><td><code>v4</code> (AVX2 <code>8×8</code>, <code>MC=128, NC=2048, KC=768</code>)</td><td>48.14</td><td>55.42</td><td>59.81</td><td>60.72</td><td>60.91</td><td>58.60</td><td>60.88</td><td>60.15</td><td>59.99</td><td>61.01</td></tr>
-<tr><td><code>v5</code> (AVX2 <code>8×8</code> + 4× unroll, <code>MC=192, NC=2048, KC=1024</code>)</td><td>48.05</td><td>55.51</td><td>59.83</td><td>61.20</td><td>61.11</td><td>58.86</td><td>62.86</td><td>62.61</td><td>59.84</td><td>61.82</td></tr>
-<tr><td><code>v6</code> (AVX2 <code>8×8</code> + prefetch <code>pfa=4</code>, <code>MC=192, NC=2048, KC=1024</code>)</td><td>48.51</td><td>55.62</td><td>60.14</td><td>61.48</td><td>61.58</td><td>59.27</td><td>63.13</td><td>63.03</td><td>60.17</td><td>62.43</td></tr>
-<tr><td><code>v7</code> (AVX2 <code>6×16, fence=1</code>, <code>MC=126, NC=2048, KC=768</code>)</td><td>52.60</td><td>61.89</td><td>68.00</td><td>70.01</td><td>70.89</td><td>68.36</td><td>71.05</td><td>71.65</td><td>70.13</td><td>72.54</td></tr>
-<tr><td><code>v8</code> (AVX-512 <code>4×32, fence=1</code>, <code>MC=128, NC=2048, KC=768</code>)</td><td>57.48</td><td>64.99</td><td>69.26</td><td>71.45</td><td>72.01</td><td>67.41</td><td>72.67</td><td>73.06</td><td>70.46</td><td>73.28</td></tr>
-<tr><td><code>v9</code> (AVX-512 asm <code>12×32</code>, <code>MC=24, NC=1536, KC=256</code>)</td><td>50.92</td><td>62.35</td><td>67.11</td><td>70.14</td><td>70.93</td><td>65.11</td><td>69.05</td><td>70.15</td><td>65.07</td><td>69.92</td></tr>
-<tr><td><code>openblas_avx2</code> (1T, <code>Zen</code> asm <code>16×6</code>)</td><td>49.81</td><td>59.06</td><td>66.20</td><td>66.91</td><td>69.92</td><td>68.38</td><td>70.01</td><td>72.14</td><td>70.84</td><td>72.90</td></tr>
-<tr><td><code>openblas</code> (1T, <code>Cooperlake</code> AVX-512 <code>16×24</code>, <code>16×4</code> family)</td><td>73.33</td><td>64.49</td><td>67.40</td><td>65.72</td><td>68.64</td><td>67.03</td><td>66.78</td><td>68.98</td><td>67.38</td><td>69.30</td></tr>
-</tbody>
-</table>
+<figure class="article-figure">
+  <img src="res/cpu-gemm/data-wave2-throughput-en.svg" alt="Median throughput curves across 10 sizes for second-half versions v4-v9 and both 1T OpenBLAS baselines" loading="lazy">
+  <figcaption>Median throughput curves across 10 sizes for second-half versions v4-v9 and both 1T OpenBLAS baselines</figcaption>
+</figure>
 
 <p>PMU counter progression at <code>N=1024</code> (<code>N=2048</code> in parentheses, collected in a dedicated <code>perf</code> run):</p>
 
-<table>
-<thead><tr><th>Version</th><th>IPC</th><th>Effective FLOP/cycle</th><th>% of Peak</th><th>L1d Demand Miss Rate</th><th>L1 DTLB Misses / 1K cyc</th><th>Load Queue Full</th><th>FP Scheduler Full</th></tr></thead>
-<tbody>
-<tr><td><code>v4</code></td><td>4.27 (4.31)</td><td>25.0 (25.6)</td><td>78.1% (79.9%)</td><td>1.14% (1.22%)</td><td>13.3 (11.7)</td><td>24.1% (24.9%)</td><td>0.00% (0.00%)</td></tr>
-<tr><td><code>v5</code></td><td>3.75 (3.74)</td><td>25.6 (25.8)</td><td>80.1% (80.7%)</td><td>0.89% (0.84%)</td><td>8.58 (8.87)</td><td>1.16% (1.56%)</td><td>0.00% (0.00%)</td></tr>
-<tr><td><code>v6</code></td><td>3.91 (3.89)</td><td>26.1 (26.2)</td><td>81.5% (81.8%)</td><td>0.74% (0.64%)</td><td>9.38 (7.69)</td><td>1.05% (0.86%)</td><td>0.00% (0.00%)</td></tr>
-<tr><td><code>v7</code></td><td>4.05 (4.03)</td><td>29.9 (30.2)</td><td>93.3% (94.3%)</td><td>0.43% (0.33%)</td><td>8.10 (6.82)</td><td>0.81% (0.68%)</td><td>0.00% (0.00%)</td></tr>
-<tr><td><code>v8</code></td><td>2.06 (2.01)</td><td>30.4 (30.4)</td><td>95.1% (95.1%)</td><td>2.45% (2.14%)</td><td>3.84 (2.67)</td><td>0.38% (0.45%)</td><td>0.96% (0.54%)</td></tr>
-<tr><td><code>v9</code></td><td>1.68 (1.65)</td><td>29.3 (29.0)</td><td>91.5% (90.6%)</td><td>3.04% (3.15%)</td><td>1.25 (1.08)</td><td>1.73% (2.12%)</td><td>10.6% (12.0%)</td></tr>
-</tbody>
-</table>
+<figure class="article-figure">
+  <img src="res/cpu-gemm/data-wave2-pmu-en.svg" alt="Second-half PMU counter progression across v4-v9 at N=1024 vs N=2048 in parentheses" loading="lazy">
+  <figcaption>Second-half PMU counter progression across v4-v9 at N=1024 vs N=2048 in parentheses</figcaption>
+</figure>
 
-<p>Three counter contrasts in the table and dashboard often puzzle readers at first glance:</p>
+<p>Three counter contrasts in the chart and dashboard often puzzle readers at first glance:</p>
 
 <ul>
 <li><strong><code>v8</code>'s <code>IPC</code> (<code>2.06</code>) halves relative to <code>v7</code> (<code>4.05</code>), yet throughput reaches <code>30.4 FLOP/cycle</code></strong>: <code>IPC</code> counts retired instructions regardless of vector width. Switching to 512-bit <code>ZMM</code> doubles work per FMA (<code>32 FLOP</code> vs <code>16 FLOP</code> in <code>v7</code>) and halves load-instruction count, delivering higher throughput while retiring ~<code>2</code> wide instructions per cycle.</li>

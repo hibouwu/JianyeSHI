@@ -1902,14 +1902,10 @@ __mmask16 hi = cols &gt; <span class="tok-num">16</span> ? column_mask(cols - <s
 <li><strong>跨 L1d 边界的三组候选配置比较</strong>：<code>4×32</code> 每步读 <code>144 B</code>，<code>32 KiB</code> L1d 容量红线落在 <code>KC = 32768 / 144 ≈ 227</code>（右图红虚线）。从同批搜参日志中选取三组代表性对照：</li>
 </ul>
 
-<table>
-<thead><tr><th>检验问题</th><th>同一批次固定条件</th><th>五尺寸几何平均（GFLOPS）</th><th>实测结论</th></tr></thead>
-<tbody>
-<tr><td><code>KC</code> 跨过 <code>32 KiB</code> L1d 红线吞吐是否回落</td><td>固定 <code>4×32, MC=24, NC=1024, pfa=2, pfb=2</code></td><td><code>KC=192</code>（<code>27 KiB</code>）：<code>69.61</code><br><code>KC=256</code>（<code>36 KiB</code>）：<code>69.60</code><br><code>KC=384</code>（<code>54 KiB</code>）：<code>69.84</code></td><td>微面板体积跨过红线翻倍至 <code>54 KiB</code>，吞吐未回落，反而略高 <code>0.33%</code></td></tr>
-<tr><td><code>KC=768</code> 深区探针是否优于 L1d 邻域峰值</td><td>4 轮同批复测，固定相同预取与栅栏</td><td><code>4×32, MC=128, NC=2048, KC=768</code>：<code>70.20</code><br><code>4×16, MC=128, NC=2048, KC=768</code>：<code>70.12</code><br><code>4×32, MC=48, NC=1024, KC=384</code>：<code>69.91</code></td><td>被传统整数路公式判为 <code>0</code> 的 <code>4×32</code> 搭配 <code>KC=768</code> 深区探针取得最高吞吐</td></tr>
-<tr><td>高分区开关软件预取影响多大</td><td>8 轮终选复测，固定 <code>4×32, MC=128, NC=2048, KC=768</code></td><td>预取全关 <code>0,0,0,0,0</code>：<code>70.35</code><br><code>pfa=1, pka=1, pkb=1</code>：<code>70.35</code><br><code>pfa=2, pfb=2, pka=1, pkb=1</code>：<code>70.18</code></td><td>顶部开关预取摆幅仅 <code>0.01%–0.24%</code>，最终锁定 <code>4×32, MC=128, NC=2048, KC=768, fence=1</code>（预取全关）</td></tr>
-</tbody>
-</table>
+<figure class="article-figure">
+  <img src="res/cpu-gemm/data-v8-l1d-checks.svg" alt="v8 跨 L1d 边界、KC=768 深区探针与高分区软件预取开关的三组受控对照（5 尺寸几何平均 GFLOPS）" loading="lazy">
+  <figcaption>v8 跨 L1d 边界、KC=768 深区探针与高分区软件预取开关的三组受控对照（5 尺寸几何平均 GFLOPS）</figcaption>
+</figure>
 
 <details class="article-details">
   <summary>补充说明：12 种 AVX-512 候选形状粗筛明细与原生双 512-bit 架构差异</summary>
@@ -2615,35 +2611,19 @@ __mmask16 hi = cols &gt; <span class="tok-num">16</span> ? column_mask(cols - <s
 
 <p>后半程各版本与两条单线程 <code>OpenBLAS 0.3.29</code> 参照线在 10 个测试规模上的实测中位吞吐如下（单位：GFLOPS，<code>v4</code> 与 <code>OpenBLAS</code> 为后半程同批次复测）：</p>
 
-<table>
-<thead><tr><th>版本与锁定配置</th><th>N=64</th><th>N=128</th><th>N=256</th><th>N=511</th><th>N=512</th><th>N=513</th><th>N=1023</th><th>N=1024</th><th>N=1025</th><th>N=2048</th></tr></thead>
-<tbody>
-<tr><td><code>v4</code>（AVX2 <code>8×8</code>，<code>MC=128, NC=2048, KC=768</code>）</td><td>48.14</td><td>55.42</td><td>59.81</td><td>60.72</td><td>60.91</td><td>58.60</td><td>60.88</td><td>60.15</td><td>59.99</td><td>61.01</td></tr>
-<tr><td><code>v5</code>（AVX2 <code>8×8</code> + 4× 展开，<code>MC=192, NC=2048, KC=1024</code>）</td><td>48.05</td><td>55.51</td><td>59.83</td><td>61.20</td><td>61.11</td><td>58.86</td><td>62.86</td><td>62.61</td><td>59.84</td><td>61.82</td></tr>
-<tr><td><code>v6</code>（AVX2 <code>8×8</code> + 预取 <code>pfa=4</code>，<code>MC=192, NC=2048, KC=1024</code>）</td><td>48.51</td><td>55.62</td><td>60.14</td><td>61.48</td><td>61.58</td><td>59.27</td><td>63.13</td><td>63.03</td><td>60.17</td><td>62.43</td></tr>
-<tr><td><code>v7</code>（AVX2 <code>6×16, fence=1</code>，<code>MC=126, NC=2048, KC=768</code>）</td><td>52.60</td><td>61.89</td><td>68.00</td><td>70.01</td><td>70.89</td><td>68.36</td><td>71.05</td><td>71.65</td><td>70.13</td><td>72.54</td></tr>
-<tr><td><code>v8</code>（AVX-512 <code>4×32, fence=1</code>，<code>MC=128, NC=2048, KC=768</code>）</td><td>57.48</td><td>64.99</td><td>69.26</td><td>71.45</td><td>72.01</td><td>67.41</td><td>72.67</td><td>73.06</td><td>70.46</td><td>73.28</td></tr>
-<tr><td><code>v9</code>（AVX-512 汇编 <code>12×32</code>，<code>MC=24, NC=1536, KC=256</code>）</td><td>50.92</td><td>62.35</td><td>67.11</td><td>70.14</td><td>70.93</td><td>65.11</td><td>69.05</td><td>70.15</td><td>65.07</td><td>69.92</td></tr>
-<tr><td><code>openblas_avx2</code>（1T，<code>Zen</code> 手写汇编 <code>16×6</code>）</td><td>49.81</td><td>59.06</td><td>66.20</td><td>66.91</td><td>69.92</td><td>68.38</td><td>70.01</td><td>72.14</td><td>70.84</td><td>72.90</td></tr>
-<tr><td><code>openblas</code>（1T，<code>Cooperlake</code> AVX-512 <code>16×24</code>，<code>16×4</code> 族）</td><td>73.33</td><td>64.49</td><td>67.40</td><td>65.72</td><td>68.64</td><td>67.03</td><td>66.78</td><td>68.98</td><td>67.38</td><td>69.30</td></tr>
-</tbody>
-</table>
+<figure class="article-figure">
+  <img src="res/cpu-gemm/data-wave2-throughput.svg" alt="单核后半程 v4 至 v9 与两条 1T OpenBLAS 基准在 10 个规模上的实测中位吞吐汇总曲线" loading="lazy">
+  <figcaption>单核后半程 v4 至 v9 与两条 1T OpenBLAS 基准在 10 个规模上的实测中位吞吐汇总曲线</figcaption>
+</figure>
 
 <p><code>N=1024</code>（括号内为 <code>N=2048</code>）上的核心微架构计数器演进如下（<code>perf</code> 独立采集轮次）：</p>
 
-<table>
-<thead><tr><th>版本</th><th>IPC</th><th>有效 FLOP/cycle</th><th>占理论峰值</th><th>L1d 需求未命中率</th><th>L1 DTLB 未命中/千周期</th><th>加载队列满</th><th>FP 调度器满</th></tr></thead>
-<tbody>
-<tr><td><code>v4</code></td><td>4.27 (4.31)</td><td>25.0 (25.6)</td><td>78.1% (79.9%)</td><td>1.14% (1.22%)</td><td>13.3 (11.7)</td><td>24.1% (24.9%)</td><td>0.00% (0.00%)</td></tr>
-<tr><td><code>v5</code></td><td>3.75 (3.74)</td><td>25.6 (25.8)</td><td>80.1% (80.7%)</td><td>0.89% (0.84%)</td><td>8.58 (8.87)</td><td>1.16% (1.56%)</td><td>0.00% (0.00%)</td></tr>
-<tr><td><code>v6</code></td><td>3.91 (3.89)</td><td>26.1 (26.2)</td><td>81.5% (81.8%)</td><td>0.74% (0.64%)</td><td>9.38 (7.69)</td><td>1.05% (0.86%)</td><td>0.00% (0.00%)</td></tr>
-<tr><td><code>v7</code></td><td>4.05 (4.03)</td><td>29.9 (30.2)</td><td>93.3% (94.3%)</td><td>0.43% (0.33%)</td><td>8.10 (6.82)</td><td>0.81% (0.68%)</td><td>0.00% (0.00%)</td></tr>
-<tr><td><code>v8</code></td><td>2.06 (2.01)</td><td>30.4 (30.4)</td><td>95.1% (95.1%)</td><td>2.45% (2.14%)</td><td>3.84 (2.67)</td><td>0.38% (0.45%)</td><td>0.96% (0.54%)</td></tr>
-<tr><td><code>v9</code></td><td>1.68 (1.65)</td><td>29.3 (29.0)</td><td>91.5% (90.6%)</td><td>3.04% (3.15%)</td><td>1.25 (1.08)</td><td>1.73% (2.12%)</td><td>10.6% (12.0%)</td></tr>
-</tbody>
-</table>
+<figure class="article-figure">
+  <img src="res/cpu-gemm/data-wave2-pmu.svg" alt="后半程 v4 至 v9 在 N=1024 与 N=2048（括号内）下的六项微架构计数器演进对比" loading="lazy">
+  <figcaption>后半程 v4 至 v9 在 N=1024 与 N=2048（括号内）下的六项微架构计数器演进对比</figcaption>
+</figure>
 
-<p>对照上表与交互面板中的 PMU 页，有三处容易让初学者困惑的指标反差值得点明：</p>
+<p>对照上图与交互面板中的 PMU 页，有三处容易让初学者困惑的指标反差值得点明：</p>
 
 <ul>
 <li><strong><code>v8</code> 的 <code>IPC</code>（<code>2.06</code>）比 <code>v7</code>（<code>4.05</code>）减半，算力却升至 <code>30.4 FLOP/cycle</code></strong>：<code>IPC</code> 仅统计每周期退休了多少条机器指令，不区分单条指令的位宽。<code>v8</code> 改用 512-bit <code>ZMM</code> 指令后，单条 FMA 完成 <code>32 FLOP</code>（是 <code>v7</code> 256-bit <code>YMM</code> 指令 <code>16 FLOP</code> 的两倍），对应的加载指令条数也一并减半，因此每周期退休约 <code>2</code> 条宽指令就能交付更高的有效浮点吞吐。</li>
@@ -2655,7 +2635,7 @@ __mmask16 hi = cols &gt; <span class="tok-num">16</span> ? column_mask(cols - <s
 
 <ol>
 <li><strong>换机器即崩溃或失配</strong>：把离线编译出的 AVX-512 二进制复制到不支持 AVX-512 的处理器上运行，会立即触发非法指令异常（<code>SIGILL</code>）崩溃退出；即便指令集兼容，换到原生双 512-bit 管线或不同 L2/L3 容量的机器上，硬编码的微块形状和宏块尺寸也会偏离最优区间。</li>
-<li><strong>小矩阵无条件打包倒挂</strong>：如汇总表 <code>N=64</code> 列所示，大尺寸吞吐最高的 <code>v8</code>（<code>57.48 GFLOPS</code>）在极小矩阵上明显慢于带小矩阵免打包直算分支的 <code>openblas</code>（<code>73.33 GFLOPS</code>），甚至低于前半程不打包的 <code>v3</code>（<code>60.17 GFLOPS</code>）。当三张矩阵总共只有 <code>48 KiB</code>、直算耗时不足 <code>9 µs</code> 时，无条件执行 <code>pack_a / pack_b</code> 只会额外引入一笔打包拷贝开销。</li>
+<li><strong>小矩阵无条件打包倒挂</strong>：如上方汇总图 <code>N=64</code> 处所示，大尺寸吞吐最高的 <code>v8</code>（<code>57.48 GFLOPS</code>）在极小矩阵上明显慢于带小矩阵免打包直算分支的 <code>openblas</code>（<code>73.33 GFLOPS</code>），甚至低于前半程不打包的 <code>v3</code>（<code>60.17 GFLOPS</code>）。当三张矩阵总共只有 <code>48 KiB</code>、直算耗时不足 <code>9 µs</code> 时，无条件执行 <code>pack_a / pack_b</code> 只会额外引入一笔打包拷贝开销。</li>
 <li><strong>扩展到多核与双 CCD 后最优分块参数剧烈漂移</strong>：单核最优的 <code>MC=128</code> 在 <code>N=256</code> 时只能切出 2 个行宏块，16 核按行并行会有 14 个核闲置；本机 16 个物理核还分属两颗物理分离的计算芯粒（双 CCD，每颗 CCD 含 8 个物理核与各自独立的 <code>32 MiB</code> L3 缓存），多核波次负载均衡、面板协同打包与跨芯粒访存隔离都会显著改变最优微块形状与三维分块参数。</li>
 </ol>
 

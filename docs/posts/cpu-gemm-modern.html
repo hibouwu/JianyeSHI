@@ -848,22 +848,12 @@
   <figcaption>静态多核 2.401 GHz 下 v10 至 v13 跨拓扑吞吐曲线、ABBA 配对检验、双 CCD 热力图与强扩展效率交互面板</figcaption>
 </figure>
 
-<p>16 核双 CCD（<code>16T, 8+8</code>）与单 CCD 8 核（<code>8T, 8+0</code>，列于下半表）在 10 个标准规模上的实测中位吞吐汇总如下（单位：GFLOPS）：</p>
+<p>16 核双 CCD（<code>16T, 8+8</code>）与 8 核拓扑（<code>8T, 8+0</code> 与 <code>4+4</code>）在 10 个标准规模上的实测中位吞吐汇总如下（单位：GFLOPS）：</p>
 
-<table>
-<thead><tr><th>版本与锁定配置</th><th>N=64</th><th>N=128</th><th>N=256</th><th>N=512</th><th>N=1023</th><th>N=1024</th><th>N=1025</th><th>N=2048</th><th>N=3072</th><th>N=4096</th></tr></thead>
-<tbody>
-<tr><td><code>v8</code>（<code>1T</code> 单核基线，<code>4×32 / 128×2048×768</code>）</td><td>57.15</td><td>65.00</td><td>69.25</td><td>71.94</td><td>72.67</td><td>73.05</td><td>70.44</td><td>73.29</td><td>72.87</td><td>72.82</td></tr>
-<tr><td><code>v10</code>（<code>16T</code>，<code>8×32 / 16×1024×256</code>）</td><td>73.57</td><td>298.96</td><td>798.28</td><td>925.32</td><td>985.12</td><td>1005.12</td><td>763.51</td><td>978.82</td><td>986.56</td><td>1013.55</td></tr>
-<tr><td><code>v11</code>（<code>16T</code>，<code>8×32 / 16×1536×256</code>）</td><td>64.49</td><td>280.67</td><td>506.29</td><td>877.47</td><td>996.36</td><td>1013.12</td><td>788.89</td><td>1076.43</td><td>1095.53</td><td>1098.58</td></tr>
-<tr><td><code>v12</code>（<code>16T</code>，<code>8×32 / 16×1536×256</code>）</td><td>72.77</td><td>240.97</td><td>496.87</td><td>877.42</td><td>999.08</td><td>1013.58</td><td>946.15</td><td>1077.13</td><td>1096.37</td><td>1098.83</td></tr>
-<tr><td><code>v13</code>（<code>16T</code> 双 CCD，<code>8×32 / 16×1536×256</code>）</td><td>51.00</td><td>279.89</td><td>752.12</td><td>1009.97</td><td>1051.56</td><td>1071.25</td><td>921.97</td><td><strong>1122.47</strong></td><td>1114.71</td><td>1102.15</td></tr>
-<tr><td><code>openblas</code>（<code>16T</code>，默认 <code>Cooperlake</code> AVX-512）</td><td>73.15</td><td>85.66</td><td>328.68</td><td>773.48</td><td>910.62</td><td>976.19</td><td>940.38</td><td>1065.47</td><td>1095.30</td><td>1064.05</td></tr>
-<tr><td><code>openblas_zen</code>（<code>16T</code>，<code>Zen</code> AVX2 汇编）</td><td>49.55</td><td>82.74</td><td>316.53</td><td>781.04</td><td>945.76</td><td>1034.56</td><td>991.41</td><td>1122.04</td><td><strong>1138.13</strong></td><td><strong>1135.65</strong></td></tr>
-<tr><td><code>v13</code>（<code>8T 8+0</code> 单 CCD，<code>8×32 / 16×1536×256</code>）</td><td>80.83</td><td>290.70</td><td>479.13</td><td>545.73</td><td>558.53</td><td>565.17</td><td>527.20</td><td>561.54</td><td>563.99</td><td>559.47</td></tr>
-<tr><td><code>v13</code>（<code>8T 4+4</code> 跨 CCD，<code>8×32 / 16×1536×256</code>）</td><td>70.51</td><td>261.55</td><td>468.42</td><td>531.62</td><td>535.44</td><td>548.10</td><td>475.89</td><td>566.24</td><td>563.56</td><td>557.45</td></tr>
-</tbody>
-</table>
+<figure class="article-figure">
+  <img src="res/cpu-gemm-modern/data-wave3-throughput.svg" alt="静态多核 v10 至 v13、8T 拓扑对照与 OpenBLAS 16T 在 10 个标准规模上的实测中位吞吐曲线" loading="lazy">
+  <figcaption>静态多核 v10 至 v13、8T 拓扑对照与 OpenBLAS 16T 在 10 个标准规模上的实测中位吞吐曲线</figcaption>
+</figure>
 
 <h3>3. 现有网格的证据边界与离线锁参的结构局限</h3>
 
@@ -1049,15 +1039,10 @@
 <li><strong>多核分阶段网格突破 <code>KC=512</code>、<code>N=1025</code> 修复与 <code>N=1056</code> 静态行块尾差</strong>：多核现代搜参采用分阶段扫描：前 3 张 <code>Shape × KC</code> 网格（AVX-512 <code>{4, 6, 8, 10, 12}×32</code> 与 AVX2 <code>{4×8..8×8}</code>）在所测 <code>KC ∈ [128, 512]</code> 内均在 <strong><code>KC=512</code></strong> 取得最高值；随后固定 <code>KC=512</code> 扫描的 7 张多核拓扑 <code>MC × NC</code> 网格（<code>8+0 / 4+4 / 8+2 / 16T</code>、双 ISA）均在所测上边界 <strong><code>NC=1536</code></strong> 取得最高值。<code>jit_solver</code> 同步升级该解析锚点后（B 套件），<code>v15@16T</code> 自动选参几何平均达 <strong><code>1048.96 GFLOPS</code></strong>（相对固定网格最优 <code>1051.07</code>，逐轮配对比值中位数为 <code>-0.15%</code>），<code>N=2048</code> 规模曲线推升至 <strong><code>1152.98 GFLOPS</code>（峰值 <code>93.8%</code>）</strong>；<code>1T-SUP</code> 降线程守卫（交叉热力图 <code>HM17</code> 实测分界点为 <code>mt_sup_max_n=64</code>）把 <code>16T</code> 下 <code>N=32 / 64</code> 从 <code>v13</code> 的 <code>7.65 / 50.83</code> 恢复至 <strong><code>71.86 / 74.24 GFLOPS</code>（<code>9.39× / 1.46×</code>）</strong>；交界微面板按行平分也把 <code>N=1025</code> 从 <code>919.61</code> 提升至 <strong><code>977.45 GFLOPS</code>（<code>+6.29%</code>）</strong>。与此同时，同为 33 个微面板的满宽对照点 <strong><code>N=1056</code></strong>（<span class="math-inline">\(33 \times 32 = 1056\)</span>）暴露了静态切分在硬屏障下的残余损耗：在 A 套件（<code>KC=256</code>）同参配对中，<code>N=1056, MC=16</code> 共有 <code>66</code> 个行块，满足 <code>num_ic &gt;= 2 * 8</code>，<code>v15</code> 实际执行一维行块静态分配（<code>row_only_sched</code>）；由于 <code>66</code> 个行块无法被域内 <code>8</code> 个线程均分，且落在交界面板行切分点 <code>r_cut=528</code> 上下半区的行块有效列宽不同（<code>16</code> vs <code>17</code> 个微面板），先算完的线程仍被每步两道域内屏障阻塞而空闲等待，导致 <code>v15</code> 从 <code>v13</code> 的 <code>1055.44</code> 回落至 <strong><code>988.11 GFLOPS</code>（<code>-6.34%</code>，95% CI <code>[-6.48%, -6.21%]</code>）</strong>。在升级至 B 套件（<code>KC=512</code>）后，<code>v15</code> 在 <code>N=1056</code> 为 <code>991.52 GFLOPS</code>，这直接引出了下一节取消每步双屏障的 <code>v16</code> 动态工作窃取（提升至 <code>1116.57 GFLOPS</code>，<code>+12.64%</code>）。</li>
 </ul>
 
-<table>
-<thead><tr><th>实验组与检验假设</th><th>参测实现与受控条件（<code>2.401 GHz</code> 锁频，12 组独立配对）</th><th>验收尺寸集</th><th>实测中位 GFLOPS 与配对增益 <code>[95% CI]</code></th></tr></thead>
-<tbody>
-<tr><td><code>exp14</code> 单核 <code>SUP</code> 免打包快路径（A 套件）</td><td><code>v14 (jit_1t)</code> vs <code>v8</code> / <code>openblas</code>；纯 AVX2 <code>v14</code> vs <code>openblas_avx2</code>（1T）</td><td><code>N ∈ {32, 48, 64, 96, 128}</code></td><td><code>v14(512)</code> 达 <strong><code>64.42..74.98 GF</code></strong>，较 <code>v8</code> <strong><code>+15.29%..+59.48%</code></strong>（5/5 占优），较 <code>openblas</code> 4 占优 1 回退（<code>N=48</code> <code>-9.99%</code>，余四点 <code>+1.34%..+16.13%</code>）；纯 AVX2 达 <strong><code>68.35..74.73 GF</code></strong>，较 <code>openblas_avx2</code> <strong><code>+23.29%..+86.39%</code></strong>（5/5 占优）</td></tr>
-<tr><td><code>exp14</code> 单核留出集与同频纯 AVX2 降级（A + B 套件）</td><td><code>v14(512)</code> vs <code>v8</code> / <code>openblas</code>（A）；纯 AVX2 <code>v14</code> vs <code>v7</code> / <code>openblas_avx2</code>（B 补测 5 点 + A 套件 <code>384/768</code>）</td><td><code>{384, 511, 513, 768, 1023, 1025, 1536}</code></td><td><code>v14(512)</code> 较 <code>v8</code> 5 尺寸等效、<code>513/1025</code> 占优（<code>+2.76%/+1.10%</code>），较 <code>openblas</code> <strong>7/7 全部占优（<code>+3.14%..+9.11%</code>）</strong>；纯 AVX2 在 B 补测五点较 <code>v7</code> 4 等效 1 占优（<code>513</code> <code>+1.84%</code>），较 <code>openblas_avx2</code> <strong>5/5 全部占优（<code>+1.38%..+6.45%</code>，A 套件 <code>384/768</code> 亦占优 <code>+7.87%/+2.91%</code>）</strong></td></tr>
-<tr><td><code>exp14</code> 单核宽 <code>N</code> 二级 L2 子分块（B 套件）</td><td><code>v14(512)</code> vs <code>openblas</code>；纯 AVX2 <code>v14</code> vs <code>openblas_avx2</code>（1T）</td><td><code>{4×2048×256, 6×4096×512, 8×2048×256, 16×4096×512}</code></td><td><code>v14(512)</code> 达 <code>39.01..62.99 GF</code>，较 <code>openblas</code> <strong><code>+33.51%..+163.68%</code>（<code>1.34×–2.64×</code>）</strong>；纯 AVX2 <code>v14</code> 较 <code>openblas_avx2</code> <strong>4/4 全部占优（<code>+11.14%..+99.26%</code>）</strong></td></tr>
-<tr><td><code>exp15</code> 多核 <code>KC=512</code> 校准与奇偶面板对照（B + A 套件）</td><td><code>v15 (omp_jit_ccd)</code> vs <code>v13</code>、<code>openblas_zen</code>（<code>16T 8+8</code>）</td><td><code>N=32..4096</code> 曲线及 <code>N=1025 / 1056</code></td><td>B 套件 <code>J3_lock_mt</code> <code>1048.96 GF</code>（逐轮配对比值中位数 <code>-0.15%</code>）；<code>16T</code> 曲线 <code>N=32/64</code> 提速 <strong><code>9.39×/1.46×</code></strong>，<code>N=1025</code> 升至 <code>977.45 GF</code>（<code>+6.29%</code>），<code>N=2048</code> 达 <strong><code>1152.98 GF</code></strong>；A 套件 <code>KC=256</code> 下 <code>N=1056</code> 为 <code>988.11 vs 1055.44 GF (-6.34%)</code></td></tr>
-</tbody>
-</table>
+<figure class="article-figure">
+  <img src="res/cpu-gemm-modern/data-v14-v15-verification.svg" alt="exp14 单核 SUP、宽 N 子分块与 7 尺寸留出集增益，以及 exp15 16T v15 关键规模验收对比" loading="lazy">
+  <figcaption>exp14 单核 SUP、宽 N 子分块与 7 尺寸留出集增益，以及 exp15 16T v15 关键规模验收对比</figcaption>
+</figure>
 
 <figure class="article-figure">
   <img src="res/cpu-gemm-modern/trend-modern-v14-v18.svg" alt="16 核 2.401 GHz 下 v13 至 v18 现代规模趋势（左，v18 预打包最高达 1178.81 GFLOPS 占理论峰值 95.9%）与小矩阵 1T-SUP 守卫、N=1025 奇偶面板及 N=1056 波次边界跃迁对照（右）" loading="lazy">
@@ -1186,14 +1171,10 @@ atomic_store_explicit(&amp;dr-&gt;task_done[u], s + <span class="tok-num">1</spa
 <li><strong><code>CPU 7</code> 单核持续自旋干扰下的吞吐与尾延迟（A 套件，<code>KC=256</code>）</strong>：在 <code>CPU 7</code> 上绑定持续运行的算术自旋干扰进程后，受域内或全局同步牵制的 <code>v15</code> 与 <code>openblas_zen</code> 在中大尺寸上吞吐明显下滑。在完整受测的 5 个尺寸 <code>{384, 768, 1025, 1536, 2560}</code> 上，除百微秒级短任务 <code>N=384</code> 相对 <code>v15</code> 为 <code>-1.04%</code>（<code>[-1.47%, -0.60%]</code>，跨 <code>-1%</code> 边界未决；相对 <code>openblas_zen</code> 仍显著快 <code>+23.57%</code>）外，<code>v16</code> 在 <code>N=768..2560</code> 相对 <code>v15</code> 依次显著提速 <strong><code>+6.32% → +19.72% → +31.51% → +89.21%</code></strong>（<code>N=2560</code> 中位吞吐达 <strong><code>1082.99 GFLOPS</code></strong>，相对 <code>openblas_zen</code> 亦提速 <strong><code>+90.23%</code></strong>）。两组独立的 <code>K=1</code> 单次调用延迟采样分别确认了尾延迟降幅：在 <code>v15</code> 对照组（<code>120</code> 次调用）中，<code>N=2560</code> 的 <code>p50 / p99</code> 从 <code>v15</code> 的 <code>58.64 / 61.08 ms</code> 降至 <code>v16</code> 的 <strong><code>30.86 / 33.93 ms</code>（<code>p99</code> 缩减 <code>1.80×</code>，降低 <code>44.5%</code>）</strong>；在独立的 <code>openblas_zen</code> 跨进程对照组（<code>60</code> 次调用）中，<code>p50 / p99</code> 从 <code>57.91 / 61.30 ms</code> 降至同批 <code>v16</code> 的 <strong><code>30.45 / 33.02 ms</code>（<code>p99</code> 缩减 <code>1.86×</code>，降低 <code>46.1%</code>）</strong>。</li>
 </ul>
 
-<table>
-<thead><tr><th>受控实验场景（<code>2.401 GHz</code> 锁频，12 组配对）</th><th>对比双方与归档批次</th><th>测试规模集</th><th>实测配对吞吐增益 <code>[95% CI]</code> 与 <code>K=1</code> 单次调用 <code>p50 / p99</code> 尾延迟</th></tr></thead>
-<tbody>
-<tr><td>同构 <code>16T (8+8)</code> 去每步双屏障与跨库对比</td><td><code>v16</code> vs <code>v15</code> / <code>openblas_zen</code>（含纯 AVX2 同 ISA 对比，B 套件 <code>KC=512</code>）</td><td><code>{384, 768, 1023, 1025, 1056, 1536, 2560, 3840}</code></td><td>较 <code>v15</code> 在 <code>384/768/1025/1056</code> 显著领先（<strong><code>+2.01% / +1.55% / +5.17% / +12.64%</code></strong>），余四点等效；较 <code>openblas_zen</code> 在 <code>384..2560</code> <strong>全部 7 点显著领先（<code>+2.67%..+63.87%</code>）</strong>，<code>3840</code> 等效（<code>-0.21%</code>）；纯 AVX2 在 <code>384..1056</code> 五点显著领先、<code>1536</code> <code>+0.89%</code> 跨界、<code>2560/3840</code> 等效</td></tr>
-<tr><td><code>8+2</code> 跨 CCD 不对称核（<code>10T</code>）</td><td><code>v16</code> vs <code>v15</code> / <code>openblas_zen</code>（A 套件 <code>KC=256</code>）</td><td><code>{384, 768, 1025, 1536, 2560}</code></td><td>较 <code>v15</code> 在 <code>384..1536</code> 提速 <strong><code>+4.99%..+14.29%</code></strong>（<code>2560</code> <code>-0.14%</code> 等效）；较 <code>openblas_zen</code> 在 <code>384..1536</code> 提速 <strong><code>+13.00%..+107.87%</code></strong>，<code>2560</code> <code>+1.00%</code> 正向跨界（<code>N=1536</code> 达 <code>717.8 GF</code>，占 10 核峰值 <code>93.4%</code>）</td></tr>
-<tr><td><code>16T</code> 单核背景干扰注入（<code>CPU 7</code> 持续自旋）</td><td><code>v16</code> vs <code>v15</code> / <code>openblas_zen</code>（A 套件 <code>KC=256</code>）</td><td><code>{384, 768, 1025, 1536, 2560}</code></td><td>较 <code>v15</code> 在 <code>384</code> 为 <code>-1.04%</code> 跨界，<code>768..2560</code> 提速 <strong><code>+6.32% → +19.72% → +31.51% → +89.21%</code></strong>；<code>N=2560</code> 单次延迟：<code>v15</code> 组（120 次）<code>58.64 / 61.08 → 30.86 / 33.93 ms</code>（<strong><code>p99</code> 缩减 <code>1.80×</code></strong>），<code>Zen</code> 组（60 次）<code>57.91 / 61.30 → 30.45 / 33.02 ms</code>（<strong><code>p99</code> 缩减 <code>1.86×</code></strong>）</td></tr>
-</tbody>
-</table>
+<figure class="article-figure">
+  <img src="res/cpu-gemm-modern/data-v16-worksteal-scenarios.svg" alt="v16 动态工作窃取在同构 16T、8+2 不对称 10T 与 CPU 7 受扰场景下的配对增益曲线与 N=2560 尾延迟对比" loading="lazy">
+  <figcaption>v16 动态工作窃取在同构 16T、8+2 不对称 10T 与 CPU 7 受扰场景下的配对增益曲线与 N=2560 尾延迟对比</figcaption>
+</figure>
 
 <h2>走出方阵：推理瘦矩阵、算子融合与超 L3 流式写回（<code>v17</code> → <code>v18</code>）</h2>
 
@@ -1358,29 +1339,17 @@ typedef <span class="tok-kw">void</span> (*sgemm_ex_fn)(<span class="tok-kw">int
 
 <p>首先看 <code>exp17</code>（B 套件，<code>KC=512</code>）在 <code>16T</code>、<code>2.401 GHz</code> 锁频下对 7 个代表性大模型解码与小批量投影形状的 12 组独立配对结果（同时列出默认 AVX-512 与 <code>SGEMM_JIT_ISA=avx2</code> 纯 AVX2 各自命中的路由分支）：</p>
 
-<table>
-<thead><tr><th>瘦矩阵形状 <code>M×N×K</code></th><th><code>v17(512)</code> / <code>v17(AVX2)</code> 自动路由</th><th><code>v16</code> 无 Split-K (GF)</th><th><code>v17(512)</code> 中位 (GF)</th><th><code>v17 / v16</code> <code>[95% CI]</code></th><th><code>openblas</code> (512)</th><th><code>openblas_zen</code> (AVX2)</th><th><code>v17(512) / Zen</code></th><th><code>v17(AVX2) / Zen</code></th></tr></thead>
-<tbody>
-<tr><td><code>1×256×4096</code></td><td><code>Split-K (sk=4 / sk=2)</code></td><td>40.06</td><td><strong>102.30</strong></td><td><strong><code>2.56×</code></strong> <code>[+153.8%, +158.9%]</code></td><td>20.51 (<code>4.98×</code>)</td><td>14.86</td><td><strong><code>6.90×</code></strong></td><td><strong><code>5.36×</code></strong></td></tr>
-<tr><td><code>4×256×4096</code></td><td><code>Split-K (sk=4 / sk=2)</code></td><td>173.86</td><td><strong>363.10</strong></td><td><strong><code>2.11×</code></strong> <code>[+106.8%, +114.8%]</code></td><td>69.64 (<code>5.19×</code>)</td><td>58.24</td><td><strong><code>6.24×</code></strong></td><td><strong><code>5.57×</code></strong></td></tr>
-<tr><td><code>1×512×4096</code></td><td><code>Split-K (sk=2)</code> / <code>Col-SUP (kc=32)</code></td><td>60.58</td><td><strong>117.89</strong></td><td><strong><code>1.96×</code></strong> <code>[+92.6%, +99.1%]</code></td><td>29.33 (<code>3.98×</code>)</td><td>27.18</td><td><strong><code>4.30×</code></strong></td><td><strong><code>4.94×</code></strong></td></tr>
-<tr><td><code>4×512×8192</code></td><td><code>Split-K (sk=2)</code> / <code>Col-SUP (kc=32)</code></td><td>235.90</td><td><strong>395.07</strong></td><td><strong><code>1.66×</code></strong> <code>[+62.7%, +69.6%]</code></td><td>120.08 (<code>3.27×</code>)</td><td>97.72</td><td><strong><code>4.06×</code></strong></td><td><strong><code>5.69×</code></strong></td></tr>
-<tr><td><code>32×1024×4096</code></td><td><code>Split-K (sk=4, 按列带分组)</code></td><td>371.00</td><td><strong>848.64</strong></td><td><strong><code>2.30×</code></strong> <code>[+126.9%, +132.2%]</code></td><td>488.38 (<code>1.73×</code>)</td><td>343.11</td><td><strong><code>2.47×</code></strong></td><td><strong><code>2.03×</code></strong></td></tr>
-<tr><td><code>4×4096×8192</code></td><td><code>Column-SUP (kc_sup=32)</code></td><td>104.85</td><td><strong>151.10</strong></td><td><strong><code>1.43×</code></strong> <code>[+41.9%, +43.8%]</code></td><td>80.97 (<code>1.81×</code>)</td><td>82.56</td><td><strong><code>1.80×</code></strong></td><td><strong><code>1.68×</code></strong></td></tr>
-<tr><td><code>16×4096×8192</code></td><td><code>Column-SUP (kc_sup=256)</code></td><td>176.96</td><td><strong>503.23</strong></td><td><strong><code>2.82×</code></strong> <code>[+179.8%, +185.0%]</code></td><td>191.81 (<code>2.61×</code>)</td><td>133.62</td><td><strong><code>3.73×</code></strong></td><td><strong><code>2.82×</code></strong></td></tr>
-</tbody>
-</table>
+<figure class="article-figure">
+  <img src="res/cpu-gemm-modern/data-v17-skinny-matrix.svg" alt="exp17 16T 瘦矩阵 7 形状：v17 相对 v16、openblas 与 openblas_zen 的绝对吞吐与双 ISA 加速比" loading="lazy">
+  <figcaption>exp17 16T 瘦矩阵 7 形状：v17 相对 v16、openblas 与 openblas_zen 的绝对吞吐与双 ISA 加速比</figcaption>
+</figure>
 
 <p>后处理融合、权重预打包与超 <code>64 MiB</code> L3 流式写回的三组配对检验结果汇总如下：</p>
 
-<table>
-<thead><tr><th>实验维度与工作负载族（<code>2.401 GHz</code> 锁频）</th><th>参测实现、公平基线与归档批次</th><th>测试形状集合</th><th>实测中位 GFLOPS 与 12 组独立配对增益 <code>[95% CI]</code></th></tr></thead>
-<tbody>
-<tr><td><code>exp14 / exp17</code> <code>bias + ReLU</code> 融合 vs 全矩阵两趟扫描</td><td><code>1T v14</code> vs <code>openblas / openblas_avx2</code>（A+B）；<code>16T v17</code> vs <code>openblas / openblas_zen</code>（B）</td><td><code>1T</code>: <code>{256, 512, 1024, 16×4096×512}</code>；<code>16T</code>: <code>{512, 1024, 2048, 16×4096×4096}</code></td><td><code>1T</code>（寄存器融合）：较 <code>openblas</code> <strong>全部 4 点显著领先（<code>+4.20%..+19.50%</code>；带 <code>beta</code> <code>+3.40%..+18.92%</code>）</strong>，纯 AVX2 较 <code>openblas_avx2</code> 3 点显著领先、1 点等效（<code>+0.05%..+11.10%</code>）；<code>16T</code>：<code>v17</code> 在方阵 <code>512/1024/2048</code>（寄存器融合）达 <code>1080..1159 GF</code>（较 <code>Zen</code> <strong><code>+42.20% / +11.72% / +3.12%</code></strong>），<code>16×4096×4096</code>（<code>Col-SUP</code> 热列带融合）达 <strong><code>750.7 GF</code>（较 <code>Zen</code> <code>5.09×</code>、较 <code>openblas</code> <code>3.18×</code>）</strong></td></tr>
-<tr><td><code>exp18</code> 静态权重持久化预打包加速（<code>16T</code>，不含首次 <code>prepack_b</code>）</td><td><code>v18_prepack</code> vs 在线 <code>omp_prepack_nt</code> 及 <code>openblas_zen</code>（B 套件）</td><td><code>{8×4096×4096, 16×4096×8192, 32×4096×4096, 512, 1024, 2048}</code></td><td>瘦矩阵达 <strong><code>1070.4 / 658.9 / 1114.5 GF</code></strong>，较在线提速 <strong><code>2.14× / 1.30× / 2.68×</code></strong>，达在线 <code>openblas_zen</code> 的 <strong><code>8.04× / 4.92× / 3.03×</code></strong>；方阵 <code>N=1024 / 2048</code> 在线配对组达 <code>1167.8 / 1178.5 GF</code>、<code>Zen</code> 配对组达 <strong><code>1168.0 / 1177.7 GF</code>（较 <code>Zen</code> <code>+13.48% / +4.53%</code>；独立曲线 <code>1178.81 GF</code>）</strong></td></tr>
-<tr><td><code>exp18</code> 超 <code>64 MiB</code> L3 蛇形序与四门禁 <code>vmovntps</code> 单变量消融（<code>16T</code>）</td><td><code>v18 (omp_prepack_nt)</code> vs 同源 <code>v18+nont</code> vs <code>openblas / openblas_zen</code>（<code>3840/4096</code> B 套件，<code>5120/6144</code> 及 <code>Zen</code> 对照 A 套件）</td><td><code>N ∈ {3840 (56.25 MiB 阈下), 4096, 5120, 6144}</code></td><td>阈下 <code>N=3840</code>（<code>0</code> 次 NT 调用，双槽位蛇形）达 <strong><code>1131.9 GF</code></strong>（较 <code>openblas</code> <strong><code>+1.91%</code></strong>）；阈上 <code>N=4096..6144</code> 与 <code>openblas</code> 等效（<code>+0.06%..+0.65%</code>），同调度 <code>vmovntps</code> 相对普通写增益为 <strong><code>-0.11%..+0.22%</code></strong>（全部等效；受控固定 <code>NC_nt=512</code> 的 <code>HM20</code> 六尺寸几何平均 <code>+0.47%</code>），<code>beta=1</code> 门禁对照 <code>+0.00%</code></td></tr>
-</tbody>
-</table>
+<figure class="article-figure">
+  <img src="res/cpu-gemm-modern/data-v17-v18-fusion-prepack-nt.svg" alt="bias+ReLU 融合、v18_prepack 权重预打包及超 64 MiB L3 蛇形序与 vmovntps 单变量消融实测对比" loading="lazy">
+  <figcaption>bias+ReLU 融合、v18_prepack 权重预打包及超 64 MiB L3 蛇形序与 vmovntps 单变量消融实测对比</figcaption>
+</figure>
 
 <p>这里有两层现象需要分开剖析（实验通过 <code>bench</code> 与 <code>exp_modern_patch_verify.sh</code> 的 <code>v18_nt_calls</code> 原子计数器确认了门禁触发：<code>N=3840</code> 与 <code>beta=1</code> 下流式写调用均为 <code>0</code> 次，<code>N=4096, beta=0</code> 的 NT 候选稳定记录 <code>24</code> 次，本次未直接采集内存控制器 DRAM RFO 字节计数）：</p>
 

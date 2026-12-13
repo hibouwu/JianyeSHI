@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 342" width="760" height="342">
+  <line x1="46" y1="13" x2="61" y2="13" stroke="#8a867e" stroke-width="1.5" stroke-dasharray="2 2"/>
+  <text x="65.0" y="17.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.8" fill="#3d3b36">v8 (1T)</text>
+  <line x1="168" y1="13" x2="183" y2="13" stroke="#8c5a3c" stroke-width="1.6" stroke-dasharray="4 2.5"/>
+  <text x="187.0" y="17.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.8" fill="#3d3b36">v10 (16T 1D)</text>
+  <line x1="290" y1="13" x2="305" y2="13" stroke="#a3862c" stroke-width="1.6"/>
+  <text x="309.0" y="17.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.8" fill="#3d3b36">v11 (16T 2D)</text>
+  <line x1="412" y1="13" x2="427" y2="13" stroke="#3b6e8c" stroke-width="1.8"/>
+  <text x="431.0" y="17.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.8" fill="#3d3b36">v12 (16T coop)</text>
+  <line x1="540" y1="13" x2="555" y2="13" stroke="#2b7a57" stroke-width="2.6"/>
+  <text x="559.0" y="17.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.8" fill="#3d3b36">v13 (16T CCD)</text>
+  <line x1="46" y1="30" x2="61" y2="30" stroke="#c4682b" stroke-width="1.7" stroke-dasharray="5 2.5"/>
+  <text x="65.0" y="34.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.8" fill="#3d3b36">openblas (16T)</text>
+  <line x1="178" y1="30" x2="193" y2="30" stroke="#b83a3a" stroke-width="1.9" stroke-dasharray="6 3"/>
+  <text x="197.0" y="34.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.8" fill="#3d3b36">openblas_zen (16T)</text>
+  <line x1="326" y1="30" x2="341" y2="30" stroke="#5b4b8a" stroke-width="1.7"/>
+  <text x="345.0" y="34.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.8" fill="#3d3b36">v13 (8T 8+0)</text>
+  <line x1="464" y1="30" x2="479" y2="30" stroke="#8a56ac" stroke-width="1.5" stroke-dasharray="3 2"/>
+  <text x="483.0" y="34.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.8" fill="#3d3b36">v13 (8T 4+4)</text>
+  <text x="744.0" y="48.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.5" fill="#635f58">GFLOPS · 2.401 GHz (8T single/cross-CCD and 16T dual-CCD)</text>
+  <line x1="46" y1="54" x2="744" y2="54" stroke="#e2dfd7" stroke-width="1"/>
+  <rect x="304.7" y="76.0" width="186.2" height="210.0" rx="3" fill="#e9e4d9" fill-opacity="0.55"/>
+  <text x="397.8" y="87.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" fill="#7a746a">1024±1</text>
+  <line x1="52.0" y1="286.0" x2="678.0" y2="286.0" stroke="#8a867e" stroke-width="1"/>
+  <text x="44.0" y="289.5" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" fill="#635f58">0</text>
+  <line x1="52.0" y1="252.8" x2="678.0" y2="252.8" stroke="#e2dfd7" stroke-width="1"/>
+  <text x="44.0" y="256.3" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" fill="#635f58">200</text>
+  <line x1="52.0" y1="219.6" x2="678.0" y2="219.6" stroke="#e2dfd7" stroke-width="1"/>
+  <text x="44.0" y="223.1" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" fill="#635f58">400</text>
+  <line x1="52.0" y1="186.4" x2="678.0" y2="186.4" stroke="#e2dfd7" stroke-width="1"/>
+  <text x="44.0" y="189.9" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" fill="#635f58">600</text>
+  <line x1="52.0" y1="153.2" x2="678.0" y2="153.2" stroke="#e2dfd7" stroke-width="1"/>
+  <text x="44.0" y="156.7" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" fill="#635f58">800</text>
+  <line x1="52.0" y1="120.0" x2="678.0" y2="120.0" stroke="#e2dfd7" stroke-width="1"/>
+  <text x="44.0" y="123.5" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" fill="#635f58">1000</text>
+  <line x1="52.0" y1="86.8" x2="678.0" y2="86.8" stroke="#e2dfd7" stroke-width="1"/>
+  <text x="44.0" y="90.3" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" fill="#635f58">1200</text>
+  <line x1="70.0" y1="76.0" x2="70.0" y2="286.0" stroke="#dcd8ce" stroke-width="0.8" stroke-opacity="0.7"/>
+  <text x="70.0" y="302.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" font-weight="600" fill="#3d3b36">64</text>
+  <line x1="135.6" y1="76.0" x2="135.6" y2="286.0" stroke="#dcd8ce" stroke-width="0.8" stroke-opacity="0.7"/>
+  <text x="135.6" y="302.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" font-weight="600" fill="#3d3b36">128</text>
+  <line x1="201.1" y1="76.0" x2="201.1" y2="286.0" stroke="#dcd8ce" stroke-width="0.8" stroke-opacity="0.7"/>
+  <text x="201.1" y="302.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" font-weight="600" fill="#3d3b36">256</text>
+  <line x1="266.7" y1="76.0" x2="266.7" y2="286.0" stroke="#dcd8ce" stroke-width="0.8" stroke-opacity="0.7"/>
+  <text x="266.7" y="302.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" font-weight="600" fill="#3d3b36">512</text>
+  <line x1="332.2" y1="76.0" x2="332.2" y2="286.0" stroke="#dcd8ce" stroke-width="0.8" stroke-opacity="0.7"/>
+  <text x="332.2" y="302.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" fill="#7a746a">1023</text>
+  <line x1="397.8" y1="76.0" x2="397.8" y2="286.0" stroke="#dcd8ce" stroke-width="0.8" stroke-opacity="0.7"/>
+  <text x="397.8" y="302.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" font-weight="600" fill="#3d3b36">1024</text>
+  <line x1="463.3" y1="76.0" x2="463.3" y2="286.0" stroke="#dcd8ce" stroke-width="0.8" stroke-opacity="0.7"/>
+  <text x="463.3" y="302.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" fill="#7a746a">1025</text>
+  <line x1="528.9" y1="76.0" x2="528.9" y2="286.0" stroke="#dcd8ce" stroke-width="0.8" stroke-opacity="0.7"/>
+  <text x="528.9" y="302.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" font-weight="600" fill="#3d3b36">2048</text>
+  <line x1="594.4" y1="76.0" x2="594.4" y2="286.0" stroke="#dcd8ce" stroke-width="0.8" stroke-opacity="0.7"/>
+  <text x="594.4" y="302.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" font-weight="600" fill="#3d3b36">3072</text>
+  <line x1="660.0" y1="76.0" x2="660.0" y2="286.0" stroke="#dcd8ce" stroke-width="0.8" stroke-opacity="0.7"/>
+  <text x="660.0" y="302.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" font-weight="600" fill="#3d3b36">4096</text>
+  <line x1="52.0" y1="81.9" x2="678.0" y2="81.9" stroke="#a86820" stroke-dasharray="5 4" stroke-width="1.2"/>
+  <text x="674.0" y="77.9" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.2" fill="#a86820">16T peak 1229.31 GFLOPS</text>
+  <line x1="52.0" y1="184.0" x2="678.0" y2="184.0" stroke="#a86820" stroke-dasharray="3 3" stroke-width="1.0" stroke-opacity="0.8"/>
+  <text x="674.0" y="180.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.0" fill="#a86820">8T peak 614.66 GFLOPS</text>
+  <polyline points="70.0,276.5 135.6,275.2 201.1,274.5 266.7,274.1 332.2,273.9 397.8,273.9 463.3,274.3 528.9,273.8 594.4,273.9 660.0,273.9" fill="none" stroke="#8a867e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="2 2"/>
+  <circle cx="70.0" cy="276.5" r="2.2" fill="#8a867e"/>
+  <circle cx="135.6" cy="275.2" r="2.2" fill="#8a867e"/>
+  <circle cx="201.1" cy="274.5" r="2.2" fill="#8a867e"/>
+  <circle cx="266.7" cy="274.1" r="2.2" fill="#8a867e"/>
+  <circle cx="332.2" cy="273.9" r="2.2" fill="#8a867e"/>
+  <circle cx="397.8" cy="273.9" r="2.2" fill="#8a867e"/>
+  <circle cx="463.3" cy="274.3" r="2.2" fill="#8a867e"/>
+  <circle cx="528.9" cy="273.8" r="2.2" fill="#8a867e"/>
+  <circle cx="594.4" cy="273.9" r="2.2" fill="#8a867e"/>
+  <circle cx="660.0" cy="273.9" r="2.2" fill="#8a867e"/>
+  <polyline points="70.0,273.8 135.6,236.4 201.1,153.5 266.7,132.4 332.2,122.5 397.8,119.1 463.3,159.3 528.9,123.5 594.4,122.2 660.0,117.7" fill="none" stroke="#8c5a3c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4 2.5"/>
+  <circle cx="70.0" cy="273.8" r="2.4" fill="#8c5a3c"/>
+  <circle cx="135.6" cy="236.4" r="2.4" fill="#8c5a3c"/>
+  <circle cx="201.1" cy="153.5" r="2.4" fill="#8c5a3c"/>
+  <circle cx="266.7" cy="132.4" r="2.4" fill="#8c5a3c"/>
+  <circle cx="332.2" cy="122.5" r="2.4" fill="#8c5a3c"/>
+  <circle cx="397.8" cy="119.1" r="2.4" fill="#8c5a3c"/>
+  <circle cx="463.3" cy="159.3" r="2.4" fill="#8c5a3c"/>
+  <circle cx="528.9" cy="123.5" r="2.4" fill="#8c5a3c"/>
+  <circle cx="594.4" cy="122.2" r="2.4" fill="#8c5a3c"/>
+  <circle cx="660.0" cy="117.7" r="2.4" fill="#8c5a3c"/>
+  <polyline points="70.0,275.3 135.6,239.4 201.1,202.0 266.7,140.3 332.2,120.6 397.8,117.8 463.3,155.0 528.9,107.3 594.4,104.1 660.0,103.6" fill="none" stroke="#a3862c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="70.0" cy="275.3" r="2.4" fill="#a3862c"/>
+  <circle cx="135.6" cy="239.4" r="2.4" fill="#a3862c"/>
+  <circle cx="201.1" cy="202.0" r="2.4" fill="#a3862c"/>
+  <circle cx="266.7" cy="140.3" r="2.4" fill="#a3862c"/>
+  <circle cx="332.2" cy="120.6" r="2.4" fill="#a3862c"/>
+  <circle cx="397.8" cy="117.8" r="2.4" fill="#a3862c"/>
+  <circle cx="463.3" cy="155.0" r="2.4" fill="#a3862c"/>
+  <circle cx="528.9" cy="107.3" r="2.4" fill="#a3862c"/>
+  <circle cx="594.4" cy="104.1" r="2.4" fill="#a3862c"/>
+  <circle cx="660.0" cy="103.6" r="2.4" fill="#a3862c"/>
+  <polyline points="70.0,273.9 135.6,246.0 201.1,203.5 266.7,140.3 332.2,120.1 397.8,117.7 463.3,128.9 528.9,107.2 594.4,104.0 660.0,103.6" fill="none" stroke="#3b6e8c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="70.0" cy="273.9" r="2.6" fill="#3b6e8c"/>
+  <circle cx="135.6" cy="246.0" r="2.6" fill="#3b6e8c"/>
+  <circle cx="201.1" cy="203.5" r="2.6" fill="#3b6e8c"/>
+  <circle cx="266.7" cy="140.3" r="2.6" fill="#3b6e8c"/>
+  <circle cx="332.2" cy="120.1" r="2.6" fill="#3b6e8c"/>
+  <circle cx="397.8" cy="117.7" r="2.6" fill="#3b6e8c"/>
+  <circle cx="463.3" cy="128.9" r="2.6" fill="#3b6e8c"/>
+  <circle cx="528.9" cy="107.2" r="2.6" fill="#3b6e8c"/>
+  <circle cx="594.4" cy="104.0" r="2.6" fill="#3b6e8c"/>
+  <circle cx="660.0" cy="103.6" r="2.6" fill="#3b6e8c"/>
+  <polyline points="70.0,277.5 135.6,239.5 201.1,161.1 266.7,118.3 332.2,111.4 397.8,108.2 463.3,132.9 528.9,99.7 594.4,100.9 660.0,103.0" fill="none" stroke="#2b7a57" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="70.0" cy="277.5" r="3.2" fill="#2b7a57"/>
+  <circle cx="135.6" cy="239.5" r="3.2" fill="#2b7a57"/>
+  <circle cx="201.1" cy="161.1" r="3.2" fill="#2b7a57"/>
+  <circle cx="266.7" cy="118.3" r="3.2" fill="#2b7a57"/>
+  <circle cx="332.2" cy="111.4" r="3.2" fill="#2b7a57"/>
+  <circle cx="397.8" cy="108.2" r="3.2" fill="#2b7a57"/>
+  <circle cx="463.3" cy="132.9" r="3.2" fill="#2b7a57"/>
+  <circle cx="528.9" cy="99.7" r="3.2" fill="#2b7a57"/>
+  <circle cx="594.4" cy="100.9" r="3.2" fill="#2b7a57"/>
+  <circle cx="660.0" cy="103.0" r="3.2" fill="#2b7a57"/>
+  <polyline points="70.0,273.9 135.6,271.8 201.1,231.4 266.7,157.6 332.2,134.8 397.8,123.9 463.3,129.9 528.9,109.1 594.4,104.2 660.0,109.4" fill="none" stroke="#c4682b" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 2.5"/>
+  <circle cx="70.0" cy="273.9" r="2.5" fill="#c4682b"/>
+  <circle cx="135.6" cy="271.8" r="2.5" fill="#c4682b"/>
+  <circle cx="201.1" cy="231.4" r="2.5" fill="#c4682b"/>
+  <circle cx="266.7" cy="157.6" r="2.5" fill="#c4682b"/>
+  <circle cx="332.2" cy="134.8" r="2.5" fill="#c4682b"/>
+  <circle cx="397.8" cy="123.9" r="2.5" fill="#c4682b"/>
+  <circle cx="463.3" cy="129.9" r="2.5" fill="#c4682b"/>
+  <circle cx="528.9" cy="109.1" r="2.5" fill="#c4682b"/>
+  <circle cx="594.4" cy="104.2" r="2.5" fill="#c4682b"/>
+  <circle cx="660.0" cy="109.4" r="2.5" fill="#c4682b"/>
+  <polyline points="70.0,277.8 135.6,272.3 201.1,233.5 266.7,156.3 332.2,129.0 397.8,114.3 463.3,121.4 528.9,99.7 594.4,97.1 660.0,97.5" fill="none" stroke="#b83a3a" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 3"/>
+  <circle cx="70.0" cy="277.8" r="2.6" fill="#b83a3a"/>
+  <circle cx="135.6" cy="272.3" r="2.6" fill="#b83a3a"/>
+  <circle cx="201.1" cy="233.5" r="2.6" fill="#b83a3a"/>
+  <circle cx="266.7" cy="156.3" r="2.6" fill="#b83a3a"/>
+  <circle cx="332.2" cy="129.0" r="2.6" fill="#b83a3a"/>
+  <circle cx="397.8" cy="114.3" r="2.6" fill="#b83a3a"/>
+  <circle cx="463.3" cy="121.4" r="2.6" fill="#b83a3a"/>
+  <circle cx="528.9" cy="99.7" r="2.6" fill="#b83a3a"/>
+  <circle cx="594.4" cy="97.1" r="2.6" fill="#b83a3a"/>
+  <circle cx="660.0" cy="97.5" r="2.6" fill="#b83a3a"/>
+  <polyline points="70.0,272.6 135.6,237.7 201.1,206.5 266.7,195.4 332.2,193.3 397.8,192.2 463.3,198.5 528.9,192.8 594.4,192.4 660.0,193.1" fill="none" stroke="#5b4b8a" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="70.0" cy="272.6" r="2.5" fill="#5b4b8a"/>
+  <circle cx="135.6" cy="237.7" r="2.5" fill="#5b4b8a"/>
+  <circle cx="201.1" cy="206.5" r="2.5" fill="#5b4b8a"/>
+  <circle cx="266.7" cy="195.4" r="2.5" fill="#5b4b8a"/>
+  <circle cx="332.2" cy="193.3" r="2.5" fill="#5b4b8a"/>
+  <circle cx="397.8" cy="192.2" r="2.5" fill="#5b4b8a"/>
+  <circle cx="463.3" cy="198.5" r="2.5" fill="#5b4b8a"/>
+  <circle cx="528.9" cy="192.8" r="2.5" fill="#5b4b8a"/>
+  <circle cx="594.4" cy="192.4" r="2.5" fill="#5b4b8a"/>
+  <circle cx="660.0" cy="193.1" r="2.5" fill="#5b4b8a"/>
+  <polyline points="70.0,274.3 135.6,242.6 201.1,208.2 266.7,197.7 332.2,197.1 397.8,195.0 463.3,207.0 528.9,192.0 594.4,192.4 660.0,193.5" fill="none" stroke="#8a56ac" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="3 2"/>
+  <circle cx="70.0" cy="274.3" r="2.3" fill="#8a56ac"/>
+  <circle cx="135.6" cy="242.6" r="2.3" fill="#8a56ac"/>
+  <circle cx="201.1" cy="208.2" r="2.3" fill="#8a56ac"/>
+  <circle cx="266.7" cy="197.7" r="2.3" fill="#8a56ac"/>
+  <circle cx="332.2" cy="197.1" r="2.3" fill="#8a56ac"/>
+  <circle cx="397.8" cy="195.0" r="2.3" fill="#8a56ac"/>
+  <circle cx="463.3" cy="207.0" r="2.3" fill="#8a56ac"/>
+  <circle cx="528.9" cy="192.0" r="2.3" fill="#8a56ac"/>
+  <circle cx="594.4" cy="192.4" r="2.3" fill="#8a56ac"/>
+  <circle cx="660.0" cy="193.5" r="2.3" fill="#8a56ac"/>
+  <line x1="663.0" y1="97.5" x2="670.0" y2="89.0" stroke="#b83a3a" stroke-width="0.7" stroke-opacity="0.6"/>
+  <text x="672.0" y="92.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" font-weight="700" fill="#b83a3a">1135.7 zen</text>
+  <line x1="663.0" y1="103.0" x2="670.0" y2="105.0" stroke="#2b7a57" stroke-width="0.7" stroke-opacity="0.6"/>
+  <text x="672.0" y="108.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" font-weight="700" fill="#2b7a57">1102.2 v13</text>
+  <line x1="663.0" y1="103.6" x2="670.0" y2="119.0" stroke="#3b6e8c" stroke-width="0.7" stroke-opacity="0.6"/>
+  <text x="672.0" y="122.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" font-weight="700" fill="#3b6e8c">1098.8 v12</text>
+  <line x1="663.0" y1="109.4" x2="670.0" y2="133.0" stroke="#c4682b" stroke-width="0.7" stroke-opacity="0.6"/>
+  <text x="672.0" y="136.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" font-weight="700" fill="#c4682b">1064.1 ob</text>
+  <line x1="663.0" y1="117.7" x2="670.0" y2="147.0" stroke="#8c5a3c" stroke-width="0.7" stroke-opacity="0.6"/>
+  <text x="672.0" y="150.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" font-weight="700" fill="#8c5a3c">1013.6 v10</text>
+  <line x1="663.0" y1="193.1" x2="670.0" y2="193.0" stroke="#5b4b8a" stroke-width="0.7" stroke-opacity="0.6"/>
+  <text x="672.0" y="196.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" font-weight="700" fill="#5b4b8a">559.5 8T</text>
+  <line x1="663.0" y1="273.9" x2="670.0" y2="273.0" stroke="#8a867e" stroke-width="0.7" stroke-opacity="0.6"/>
+  <text x="672.0" y="276.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" font-weight="700" fill="#8a867e">72.8 v8</text>
+  <text x="16.0" y="326.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.4" fill="#635f58">Note: 16T v13 leads across N=256-1024 and reaches 1122.47 at N=2048; all static runs show a clear odd-size trough at N=1025</text>
+</svg>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 338" width="760" height="338">
+  <text x="16.0" y="19.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="11.4" font-weight="600" fill="#3d3b36">v8 跨 L1d 边界、KC=768 深区与软件预取三组对照（五尺寸几何平均）</text>
+  <text x="744.0" y="19.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" fill="#635f58">单位：GFLOPS · 单核 2.401 GHz</text>
+  <line x1="16" y1="28" x2="744" y2="28" stroke="#e2dfd7" stroke-width="1"/>
+  <line x1="196.0" y1="40.0" x2="196.0" y2="304.0" stroke="#8a867e" stroke-width="1"/>
+  <text x="196.0" y="317.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.5" fill="#635f58">0</text>
+  <line x1="303.5" y1="40.0" x2="303.5" y2="304.0" stroke="#ece9e1" stroke-width="1"/>
+  <text x="303.5" y="317.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.5" fill="#635f58">20</text>
+  <line x1="411.0" y1="40.0" x2="411.0" y2="304.0" stroke="#ece9e1" stroke-width="1"/>
+  <text x="411.0" y="317.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.5" fill="#635f58">40</text>
+  <line x1="518.5" y1="40.0" x2="518.5" y2="304.0" stroke="#ece9e1" stroke-width="1"/>
+  <text x="518.5" y="317.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.5" fill="#635f58">60</text>
+  <line x1="609.0" y1="40.0" x2="609.0" y2="304.0" stroke="#a86820" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="603.0" y="49.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.2" fill="#a86820">单核理论峰值 76.83 GFLOPS</text>
+  <text x="16.0" y="54.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="10.1" font-weight="600" fill="#3d3b36">A. 跨 32 KiB L1d 红线 (KC≈227, 4×32, 24×1024, pfa=2, pfb=2)</text>
+  <text x="188.0" y="74.5" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" fill="#3d3b36">KC=192 (27 KiB)</text>
+  <rect x="196.0" y="64.0" width="374.2" height="14" rx="2.2" fill="#3b6e8c" fill-opacity="0.86"/>
+  <text x="576.2" y="74.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.5" fill="#3d3b36">69.61  基线</text>
+  <text x="188.0" y="95.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" fill="#3d3b36">KC=256 (36 KiB)</text>
+  <rect x="196.0" y="84.5" width="374.1" height="14" rx="2.2" fill="#3b6e8c" fill-opacity="0.86"/>
+  <text x="576.1" y="95.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.5" fill="#3d3b36">69.60 (-0.01%)</text>
+  <text x="188.0" y="115.5" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" font-weight="600" fill="#3d3b36">KC=384 (54 KiB, 1.7×)</text>
+  <rect x="196.0" y="105.0" width="375.4" height="14" rx="2.2" fill="#3b6e8c" fill-opacity="0.86"/>
+  <text x="577.4" y="115.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.5" font-weight="600" fill="#3d3b36">69.84 (+0.33%)</text>
+  <line x1="16" y1="126.5" x2="744" y2="126.5" stroke="#e2dfd7" stroke-width="0.9"/>
+  <text x="16.0" y="143.5" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="10.1" font-weight="600" fill="#3d3b36">B. KC=768 深区探针 4 轮复测 (相同预取与栅栏)</text>
+  <text x="188.0" y="164.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" font-weight="700" fill="#3d3b36">4×32, 128×2048×768</text>
+  <rect x="196.0" y="153.5" width="377.3" height="14" rx="2.2" fill="#2b7a57" fill-opacity="0.86"/>
+  <text x="579.3" y="164.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.5" font-weight="700" fill="#2b7a57">70.20 (锁定高分)</text>
+  <text x="188.0" y="184.5" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" fill="#3d3b36">4×16, 128×2048×768</text>
+  <rect x="196.0" y="174.0" width="376.9" height="14" rx="2.2" fill="#3b6e8c" fill-opacity="0.86"/>
+  <text x="578.9" y="184.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.5" fill="#3d3b36">70.12 (-0.11%)</text>
+  <text x="188.0" y="205.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" fill="#3d3b36">4×32, 48×1024×384</text>
+  <rect x="196.0" y="194.5" width="375.8" height="14" rx="2.2" fill="#8a867e" fill-opacity="0.86"/>
+  <text x="577.8" y="205.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.5" fill="#3d3b36">69.91 (-0.41%)</text>
+  <line x1="16" y1="216.0" x2="744" y2="216.0" stroke="#e2dfd7" stroke-width="0.9"/>
+  <text x="16.0" y="233.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="10.1" font-weight="600" fill="#3d3b36">C. 开关软件预取 8 轮消融 (4×32, 128×2048×768)</text>
+  <text x="188.0" y="253.5" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" font-weight="700" fill="#3d3b36">全关 0,0,0,0,0</text>
+  <rect x="196.0" y="243.0" width="378.1" height="14" rx="2.2" fill="#2b7a57" fill-opacity="0.86"/>
+  <text x="580.1" y="253.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.5" font-weight="700" fill="#2b7a57">70.35 (最终锁定)</text>
+  <text x="188.0" y="274.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" fill="#3d3b36">pfa=1, pka=1, pkb=1</text>
+  <rect x="196.0" y="263.5" width="378.1" height="14" rx="2.2" fill="#3b6e8c" fill-opacity="0.86"/>
+  <text x="580.1" y="274.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.5" fill="#3d3b36">70.35 (0.00%)</text>
+  <text x="188.0" y="294.5" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" fill="#3d3b36">pfa=2,pfb=2,pka=1,pkb=1</text>
+  <rect x="196.0" y="284.0" width="377.2" height="14" rx="2.2" fill="#8a867e" fill-opacity="0.86"/>
+  <text x="579.2" y="294.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.5" fill="#3d3b36">70.18 (-0.24%)</text>
+  <text x="16.0" y="330.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#635f58">注：横轴 0–78 GFLOPS；三组条件各自锁批对比，吞吐平台稳居 ~70 GFLOPS（理论峰值 91%+），未在 L1d 边界失速</text>
+</svg>

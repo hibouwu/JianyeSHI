@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 412" width="760" height="412">
+  <text x="16.0" y="18.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="11.2" font-weight="600" fill="#3d3b36">exp17 sept formes élancées LLM : débits 16T et gains sur openblas_zen</text>
+  <text x="744.0" y="18.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.5" fill="#635f58">Jeu B · KC=512 · 2.401 GHz</text>
+  <line x1="16" y1="28" x2="744" y2="28" stroke="#e2dfd7" stroke-width="1"/>
+  <rect x="152" y="35" width="9" height="7" rx="1.2" fill="#2b7a57"/>
+  <text x="164.0" y="42.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="8.6" fill="#3d3b36">v17(512)</text>
+  <rect x="242" y="35" width="9" height="7" rx="1.2" fill="#3b6e8c"/>
+  <text x="254.0" y="42.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="8.6" fill="#3d3b36">v16</text>
+  <rect x="332" y="35" width="9" height="7" rx="1.2" fill="#c4682b"/>
+  <text x="344.0" y="42.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="8.6" fill="#3d3b36">openblas (512)</text>
+  <rect x="422" y="35" width="9" height="7" rx="1.2" fill="#b83a3a"/>
+  <text x="434.0" y="42.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="8.6" fill="#3d3b36">openblas_zen</text>
+  <rect x="532" y="35" width="9" height="7" rx="1.2" fill="#2b7a57"/>
+  <text x="544.0" y="42.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="8.6" fill="#3d3b36">v17(512)/Zen</text>
+  <rect x="636" y="35" width="9" height="7" rx="1.2" fill="#5b4b8a"/>
+  <text x="648.0" y="42.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="8.6" fill="#3d3b36">v17(AVX2)/Zen</text>
+  <text x="152.0" y="58.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.5" font-weight="600" fill="#3d3b36">Débit (GFLOPS, 0-900)</text>
+  <text x="532.0" y="58.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.5" font-weight="600" fill="#3d3b36">Accélération sur openblas_zen (x)</text>
+  <line x1="152.0" y1="64.0" x2="152.0" y2="366.0" stroke="#8a867e" stroke-width="0.9"/>
+  <line x1="532.0" y1="64.0" x2="532.0" y2="366.0" stroke="#8a867e" stroke-width="0.9"/>
+  <line x1="551.7" y1="64.0" x2="551.7" y2="366.0" stroke="#a86820" stroke-width="1.0" stroke-dasharray="3 2.5"/>
+  <line x1="215.0" y1="64.0" x2="215.0" y2="366.0" stroke="#ece9e1" stroke-width="0.8"/>
+  <text x="215.0" y="378.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" fill="#635f58">200</text>
+  <line x1="278.1" y1="64.0" x2="278.1" y2="366.0" stroke="#ece9e1" stroke-width="0.8"/>
+  <text x="278.1" y="378.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" fill="#635f58">400</text>
+  <line x1="341.1" y1="64.0" x2="341.1" y2="366.0" stroke="#ece9e1" stroke-width="0.8"/>
+  <text x="341.1" y="378.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" fill="#635f58">600</text>
+  <line x1="404.2" y1="64.0" x2="404.2" y2="366.0" stroke="#ece9e1" stroke-width="0.8"/>
+  <text x="404.2" y="378.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" fill="#635f58">800</text>
+  <line x1="571.5" y1="64.0" x2="571.5" y2="366.0" stroke="#ece9e1" stroke-width="0.8"/>
+  <text x="571.5" y="378.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" fill="#635f58">2x</text>
+  <line x1="610.9" y1="64.0" x2="610.9" y2="366.0" stroke="#ece9e1" stroke-width="0.8"/>
+  <text x="610.9" y="378.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" fill="#635f58">4x</text>
+  <line x1="650.4" y1="64.0" x2="650.4" y2="366.0" stroke="#ece9e1" stroke-width="0.8"/>
+  <text x="650.4" y="378.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" fill="#635f58">6x</text>
+  <text x="144.0" y="81.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#3d3b36">1×256×4096</text>
+  <text x="144.0" y="94.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.2" fill="#635f58">Split-K sk=4/2</text>
+  <rect x="152.0" y="68.0" width="32.2" height="6.8" rx="1.2" fill="#2b7a57" fill-opacity="0.88"/>
+  <text x="188.2" y="74.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.3" font-weight="700" fill="#2b7a57">102.3 (2.55x v16)</text>
+  <rect x="152.0" y="76.4" width="12.6" height="6.8" rx="1.2" fill="#3b6e8c" fill-opacity="0.88"/>
+  <rect x="152.0" y="84.8" width="6.5" height="6.8" rx="1.2" fill="#c4682b" fill-opacity="0.88"/>
+  <rect x="152.0" y="93.2" width="4.7" height="6.8" rx="1.2" fill="#b83a3a" fill-opacity="0.88"/>
+  <rect x="532.0" y="72.0" width="136.2" height="10.5" rx="1.6" fill="#2b7a57" fill-opacity="0.88"/>
+  <text x="672.2" y="80.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" font-weight="700" fill="#2b7a57">6.90x</text>
+  <rect x="532.0" y="86.5" width="105.8" height="10.5" rx="1.6" fill="#5b4b8a" fill-opacity="0.88"/>
+  <text x="641.8" y="95.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" font-weight="700" fill="#5b4b8a">5.36x</text>
+  <line x1="16" y1="108.0" x2="744" y2="108.0" stroke="#ece9e1" stroke-width="0.7"/>
+  <text x="144.0" y="124.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#3d3b36">4×256×4096</text>
+  <text x="144.0" y="137.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.2" fill="#635f58">Split-K sk=4/2</text>
+  <rect x="152.0" y="111.0" width="114.5" height="6.8" rx="1.2" fill="#2b7a57" fill-opacity="0.88"/>
+  <text x="270.5" y="117.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.3" font-weight="700" fill="#2b7a57">363.1 (2.09x v16)</text>
+  <rect x="152.0" y="119.4" width="54.8" height="6.8" rx="1.2" fill="#3b6e8c" fill-opacity="0.88"/>
+  <rect x="152.0" y="127.8" width="22.0" height="6.8" rx="1.2" fill="#c4682b" fill-opacity="0.88"/>
+  <rect x="152.0" y="136.2" width="18.4" height="6.8" rx="1.2" fill="#b83a3a" fill-opacity="0.88"/>
+  <rect x="532.0" y="115.0" width="123.1" height="10.5" rx="1.6" fill="#2b7a57" fill-opacity="0.88"/>
+  <text x="659.1" y="123.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" font-weight="700" fill="#2b7a57">6.24x</text>
+  <rect x="532.0" y="129.5" width="109.9" height="10.5" rx="1.6" fill="#5b4b8a" fill-opacity="0.88"/>
+  <text x="645.9" y="138.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" font-weight="700" fill="#5b4b8a">5.57x</text>
+  <line x1="16" y1="151.0" x2="744" y2="151.0" stroke="#ece9e1" stroke-width="0.7"/>
+  <text x="144.0" y="167.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#3d3b36">1×512×4096</text>
+  <text x="144.0" y="180.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.2" fill="#635f58">Split-K/Col-SUP</text>
+  <rect x="152.0" y="154.0" width="37.2" height="6.8" rx="1.2" fill="#2b7a57" fill-opacity="0.88"/>
+  <text x="193.2" y="160.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.3" font-weight="700" fill="#2b7a57">117.9 (1.95x v16)</text>
+  <rect x="152.0" y="162.4" width="19.1" height="6.8" rx="1.2" fill="#3b6e8c" fill-opacity="0.88"/>
+  <rect x="152.0" y="170.8" width="9.2" height="6.8" rx="1.2" fill="#c4682b" fill-opacity="0.88"/>
+  <rect x="152.0" y="179.2" width="8.6" height="6.8" rx="1.2" fill="#b83a3a" fill-opacity="0.88"/>
+  <rect x="532.0" y="158.0" width="84.9" height="10.5" rx="1.6" fill="#2b7a57" fill-opacity="0.88"/>
+  <text x="620.9" y="166.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" font-weight="700" fill="#2b7a57">4.30x</text>
+  <rect x="532.0" y="172.5" width="97.5" height="10.5" rx="1.6" fill="#5b4b8a" fill-opacity="0.88"/>
+  <text x="633.5" y="181.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" font-weight="700" fill="#5b4b8a">4.94x</text>
+  <line x1="16" y1="194.0" x2="744" y2="194.0" stroke="#ece9e1" stroke-width="0.7"/>
+  <text x="144.0" y="210.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#3d3b36">4×512×8192</text>
+  <text x="144.0" y="223.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.2" fill="#635f58">Split-K/Col-SUP</text>
+  <rect x="152.0" y="197.0" width="124.5" height="6.8" rx="1.2" fill="#2b7a57" fill-opacity="0.88"/>
+  <text x="280.5" y="203.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.3" font-weight="700" fill="#2b7a57">395.1 (1.67x v16)</text>
+  <rect x="152.0" y="205.4" width="74.4" height="6.8" rx="1.2" fill="#3b6e8c" fill-opacity="0.88"/>
+  <rect x="152.0" y="213.8" width="37.9" height="6.8" rx="1.2" fill="#c4682b" fill-opacity="0.88"/>
+  <rect x="152.0" y="222.2" width="30.8" height="6.8" rx="1.2" fill="#b83a3a" fill-opacity="0.88"/>
+  <rect x="532.0" y="201.0" width="80.1" height="10.5" rx="1.6" fill="#2b7a57" fill-opacity="0.88"/>
+  <text x="616.1" y="209.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" font-weight="700" fill="#2b7a57">4.06x</text>
+  <rect x="532.0" y="215.5" width="112.3" height="10.5" rx="1.6" fill="#5b4b8a" fill-opacity="0.88"/>
+  <text x="648.3" y="224.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" font-weight="700" fill="#5b4b8a">5.69x</text>
+  <line x1="16" y1="237.0" x2="744" y2="237.0" stroke="#ece9e1" stroke-width="0.7"/>
+  <text x="144.0" y="253.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#3d3b36">32×1024×4096</text>
+  <text x="144.0" y="266.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.2" fill="#635f58">Split-K sk=4</text>
+  <rect x="152.0" y="240.0" width="267.5" height="6.8" rx="1.2" fill="#2b7a57" fill-opacity="0.88"/>
+  <text x="423.5" y="246.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.3" font-weight="700" fill="#2b7a57">848.6 (2.29x v16)</text>
+  <rect x="152.0" y="248.4" width="116.9" height="6.8" rx="1.2" fill="#3b6e8c" fill-opacity="0.88"/>
+  <rect x="152.0" y="256.8" width="153.9" height="6.8" rx="1.2" fill="#c4682b" fill-opacity="0.88"/>
+  <rect x="152.0" y="265.2" width="108.2" height="6.8" rx="1.2" fill="#b83a3a" fill-opacity="0.88"/>
+  <rect x="532.0" y="244.0" width="48.7" height="10.5" rx="1.6" fill="#2b7a57" fill-opacity="0.88"/>
+  <text x="584.7" y="252.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" font-weight="700" fill="#2b7a57">2.47x</text>
+  <rect x="532.0" y="258.5" width="40.1" height="10.5" rx="1.6" fill="#5b4b8a" fill-opacity="0.88"/>
+  <text x="576.1" y="267.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" font-weight="700" fill="#5b4b8a">2.03x</text>
+  <line x1="16" y1="280.0" x2="744" y2="280.0" stroke="#ece9e1" stroke-width="0.7"/>
+  <text x="144.0" y="296.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#3d3b36">4×4096×8192</text>
+  <text x="144.0" y="309.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.2" fill="#635f58">Col-SUP kc=32</text>
+  <rect x="152.0" y="283.0" width="47.6" height="6.8" rx="1.2" fill="#2b7a57" fill-opacity="0.88"/>
+  <text x="203.6" y="289.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.3" font-weight="700" fill="#2b7a57">151.1 (1.44x v16)</text>
+  <rect x="152.0" y="291.4" width="33.1" height="6.8" rx="1.2" fill="#3b6e8c" fill-opacity="0.88"/>
+  <rect x="152.0" y="299.8" width="25.5" height="6.8" rx="1.2" fill="#c4682b" fill-opacity="0.88"/>
+  <rect x="152.0" y="308.2" width="26.0" height="6.8" rx="1.2" fill="#b83a3a" fill-opacity="0.88"/>
+  <rect x="532.0" y="287.0" width="35.5" height="10.5" rx="1.6" fill="#2b7a57" fill-opacity="0.88"/>
+  <text x="571.5" y="295.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" font-weight="700" fill="#2b7a57">1.80x</text>
+  <rect x="532.0" y="301.5" width="33.2" height="10.5" rx="1.6" fill="#5b4b8a" fill-opacity="0.88"/>
+  <text x="569.2" y="310.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" font-weight="700" fill="#5b4b8a">1.68x</text>
+  <line x1="16" y1="323.0" x2="744" y2="323.0" stroke="#ece9e1" stroke-width="0.7"/>
+  <text x="144.0" y="339.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#3d3b36">16×4096×8192</text>
+  <text x="144.0" y="352.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.2" fill="#635f58">Col-SUP kc=256</text>
+  <rect x="152.0" y="326.0" width="158.6" height="6.8" rx="1.2" fill="#2b7a57" fill-opacity="0.88"/>
+  <text x="314.6" y="332.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.3" font-weight="700" fill="#2b7a57">503.2 (2.84x v16)</text>
+  <rect x="152.0" y="334.4" width="55.8" height="6.8" rx="1.2" fill="#3b6e8c" fill-opacity="0.88"/>
+  <rect x="152.0" y="342.8" width="60.5" height="6.8" rx="1.2" fill="#c4682b" fill-opacity="0.88"/>
+  <rect x="152.0" y="351.2" width="42.1" height="6.8" rx="1.2" fill="#b83a3a" fill-opacity="0.88"/>
+  <rect x="532.0" y="330.0" width="73.6" height="10.5" rx="1.6" fill="#2b7a57" fill-opacity="0.88"/>
+  <text x="609.6" y="338.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" font-weight="700" fill="#2b7a57">3.73x</text>
+  <rect x="532.0" y="344.5" width="55.6" height="10.5" rx="1.6" fill="#5b4b8a" fill-opacity="0.88"/>
+  <text x="591.6" y="353.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.6" font-weight="700" fill="#5b4b8a">2.82x</text>
+  <text x="16.0" y="396.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.3" fill="#635f58">Note : sur les 7 formes, v17(512) gagne 1.43x-2.82x sur v16 et atteint 1.80x-6.90x sur openblas_zen (1.68x-5.69x en AVX2)</text>
+</svg>

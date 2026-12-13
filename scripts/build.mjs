@@ -573,8 +573,8 @@ const LANGS = {
     author: 'Jianye Shi',
     siteTitle: 'Jianye Shi · 石健晔',
     heading: 'Jianye Shi<span class="name-sub" lang="zh-CN">石健晔</span>',
-    description: 'Notes techniques de Jianye Shi sur les noyaux GPU, les systèmes ML, les compilateurs, l’architecture et les agent harnesses.',
-    tagline: "Actuellement en master de calcul haute performance à l'Université Paris-Saclay.",
+    description: 'Notes techniques de Jianye Shi sur les noyaux de calcul, les systèmes ML, les compilateurs, l’architecture et les agent harnesses.',
+    tagline: "Actuellement en master de calcul haute performance à l’Université Paris-Saclay.",
     skipLabel: 'Aller au contenu principal',
     langLabel: 'Langue',
     linksLabel: 'Liens',
@@ -587,7 +587,7 @@ const LANGS = {
     cv: { href: 'res/cv-en.pdf', label: 'CV (PDF, en anglais)', hreflang: 'en' },
     contactLabel: 'Contact',
     feedTitle: 'Jianye Shi · Notes (français)',
-    feedSubtitle: 'Notes sur les noyaux GPU, les systèmes ML, les compilateurs, l’architecture et les agent harnesses.',
+    feedSubtitle: 'Notes sur les noyaux de calcul, les systèmes ML, les compilateurs, l’architecture et les agent harnesses.',
     translationNote: (link) =>
       `Traduit de l’${link('original chinois')} avec l’aide d’un LLM et relu par l’auteur.`,
   },
@@ -872,7 +872,7 @@ function renderAtomFeed(lang, posts) {
     <id>${url}</id>
     <updated>${p.date}T00:00:00Z</updated>
     <summary>${escapeXml(summary)}</summary>
-    <content type="html">${escapeXml(p.htmlBody)}</content>
+    <content type="html" xml:base="posts/">${escapeXml(p.htmlBody)}</content>
   </entry>`;
     })
     .join('\n');

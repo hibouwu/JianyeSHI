@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 248" width="760" height="248">
+  <line x1="58.0" y1="14" x2="76.0" y2="14" stroke="#3b6e8c" stroke-width="2.3"/>
+  <circle cx="67.0" cy="14" r="3.1" fill="#3b6e8c"/>
+  <text x="82.0" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="10.5" fill="#3d3b36">v8 (4×32) vs v7 (6×16) fixés</text>
+  <line x1="268.0" y1="14" x2="286.0" y2="14" stroke="#8c5a3c" stroke-width="2.3" stroke-dasharray="5 3"/>
+  <circle cx="277.0" cy="14" r="3.1" fill="#8c5a3c"/>
+  <text x="292.0" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="10.0" fill="#3d3b36">Même forme 6×16 (ZMM vs YMM, 2 proc.)</text>
+  <text x="738" y="18" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.5" fill="#635f58">Principal : 12 proc. (24 blocs) · IC 95 %</text>
+  <line x1="58" y1="28" x2="738" y2="28" stroke="#e2dfd7" stroke-width="1"/>
+  <rect x="58.0" y="112.7" width="680.0" height="53.3" fill="#8a867e" fill-opacity="0.10"/>
+  <line x1="58.0" y1="112.7" x2="738.0" y2="112.7" stroke="#b5b0a6" stroke-width="0.9" stroke-dasharray="3 3"/>
+  <line x1="58.0" y1="166.0" x2="738.0" y2="166.0" stroke="#b5b0a6" stroke-width="0.9" stroke-dasharray="3 3"/>
+  <text x="732.0" y="160.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#635f58">Bande d’équiv. ±1,0 %</text>
+  <line x1="58.0" y1="192.7" x2="738.0" y2="192.7" stroke="#e2dfd7" stroke-width="1"/>
+  <text x="50.0" y="196.7" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#635f58">-2%</text>
+  <line x1="58.0" y1="166.0" x2="738.0" y2="166.0" stroke="#e2dfd7" stroke-width="1"/>
+  <text x="50.0" y="170.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#635f58">-1%</text>
+  <line x1="58.0" y1="139.3" x2="738.0" y2="139.3" stroke="#8a867e" stroke-width="1.2"/>
+  <text x="50.0" y="143.3" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#635f58">0%</text>
+  <line x1="58.0" y1="112.7" x2="738.0" y2="112.7" stroke="#e2dfd7" stroke-width="1"/>
+  <text x="50.0" y="116.7" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#635f58">+1%</text>
+  <line x1="58.0" y1="86.0" x2="738.0" y2="86.0" stroke="#e2dfd7" stroke-width="1"/>
+  <text x="50.0" y="90.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#635f58">+2%</text>
+  <line x1="58.0" y1="59.3" x2="738.0" y2="59.3" stroke="#e2dfd7" stroke-width="1"/>
+  <text x="50.0" y="63.3" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#635f58">+3%</text>
+  <line x1="92.0" y1="46.0" x2="92.0" y2="206.0" stroke="#e2dfd7" stroke-width="0.8" stroke-opacity="0.7"/>
+  <text x="92.0" y="224" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" fill="#635f58">N=384</text>
+  <line x1="194.0" y1="46.0" x2="194.0" y2="206.0" stroke="#e2dfd7" stroke-width="0.8" stroke-opacity="0.7"/>
+  <text x="194.0" y="224" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" fill="#635f58">N=511</text>
+  <line x1="296.0" y1="46.0" x2="296.0" y2="206.0" stroke="#e2dfd7" stroke-width="0.8" stroke-opacity="0.7"/>
+  <text x="296.0" y="224" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" fill="#635f58">N=513</text>
+  <line x1="398.0" y1="46.0" x2="398.0" y2="206.0" stroke="#e2dfd7" stroke-width="0.8" stroke-opacity="0.7"/>
+  <text x="398.0" y="224" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" fill="#635f58">N=768</text>
+  <line x1="500.0" y1="46.0" x2="500.0" y2="206.0" stroke="#e2dfd7" stroke-width="0.8" stroke-opacity="0.7"/>
+  <text x="500.0" y="224" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" fill="#635f58">N=1023</text>
+  <line x1="602.0" y1="46.0" x2="602.0" y2="206.0" stroke="#e2dfd7" stroke-width="0.8" stroke-opacity="0.7"/>
+  <text x="602.0" y="224" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" fill="#635f58">N=1025</text>
+  <line x1="704.0" y1="46.0" x2="704.0" y2="206.0" stroke="#e2dfd7" stroke-width="0.8" stroke-opacity="0.7"/>
+  <text x="704.0" y="224" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" fill="#635f58">N=1536</text>
+  <text x="398.0" y="242" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="10.8" fill="#635f58">7 tailles de validation hors réglage (dont bornes 512±1 et 1024±1)</text>
+  <polyline points="88.5,113.7 190.5,84.0 292.5,177.5 394.5,122.9 496.5,74.9 598.5,124.6 700.5,121.7" fill="none" stroke="#3b6e8c" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>
+  <line x1="88.5" y1="111.8" x2="88.5" y2="115.7" stroke="#3b6e8c" stroke-width="1.3" stroke-opacity="0.75"/>
+  <line x1="85.0" y1="111.8" x2="92.0" y2="111.8" stroke="#3b6e8c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <line x1="85.0" y1="115.7" x2="92.0" y2="115.7" stroke="#3b6e8c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <circle cx="88.5" cy="113.7" r="3.4" fill="#3b6e8c"/>
+  <text x="83.5" y="127.7" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" font-weight="600" fill="#3b6e8c">+0.96%</text>
+  <line x1="190.5" y1="82.4" x2="190.5" y2="85.5" stroke="#3b6e8c" stroke-width="1.3" stroke-opacity="0.75"/>
+  <line x1="187.0" y1="82.4" x2="194.0" y2="82.4" stroke="#3b6e8c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <line x1="187.0" y1="85.5" x2="194.0" y2="85.5" stroke="#3b6e8c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <circle cx="190.5" cy="84.0" r="3.4" fill="#3b6e8c"/>
+  <text x="186.5" y="74.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" font-weight="600" fill="#3b6e8c">+2.08%</text>
+  <line x1="292.5" y1="175.9" x2="292.5" y2="179.2" stroke="#3b6e8c" stroke-width="1.3" stroke-opacity="0.75"/>
+  <line x1="289.0" y1="175.9" x2="296.0" y2="175.9" stroke="#3b6e8c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <line x1="289.0" y1="179.2" x2="296.0" y2="179.2" stroke="#3b6e8c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <circle cx="292.5" cy="177.5" r="3.4" fill="#3b6e8c"/>
+  <text x="292.5" y="192.5" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" font-weight="600" fill="#3b6e8c">-1.43%</text>
+  <line x1="394.5" y1="120.5" x2="394.5" y2="125.2" stroke="#3b6e8c" stroke-width="1.3" stroke-opacity="0.75"/>
+  <line x1="391.0" y1="120.5" x2="398.0" y2="120.5" stroke="#3b6e8c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <line x1="391.0" y1="125.2" x2="398.0" y2="125.2" stroke="#3b6e8c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <circle cx="394.5" cy="122.9" r="3.4" fill="#3b6e8c"/>
+  <line x1="496.5" y1="73.2" x2="496.5" y2="76.6" stroke="#3b6e8c" stroke-width="1.3" stroke-opacity="0.75"/>
+  <line x1="493.0" y1="73.2" x2="500.0" y2="73.2" stroke="#3b6e8c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <line x1="493.0" y1="76.6" x2="500.0" y2="76.6" stroke="#3b6e8c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <circle cx="496.5" cy="74.9" r="3.4" fill="#3b6e8c"/>
+  <text x="496.5" y="63.9" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" font-weight="600" fill="#3b6e8c">+2.42%</text>
+  <line x1="598.5" y1="123.3" x2="598.5" y2="126.0" stroke="#3b6e8c" stroke-width="1.3" stroke-opacity="0.75"/>
+  <line x1="595.0" y1="123.3" x2="602.0" y2="123.3" stroke="#3b6e8c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <line x1="595.0" y1="126.0" x2="602.0" y2="126.0" stroke="#3b6e8c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <circle cx="598.5" cy="124.6" r="3.4" fill="#3b6e8c"/>
+  <line x1="700.5" y1="120.3" x2="700.5" y2="123.1" stroke="#3b6e8c" stroke-width="1.3" stroke-opacity="0.75"/>
+  <line x1="697.0" y1="120.3" x2="704.0" y2="120.3" stroke="#3b6e8c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <line x1="697.0" y1="123.1" x2="704.0" y2="123.1" stroke="#3b6e8c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <circle cx="700.5" cy="121.7" r="3.4" fill="#3b6e8c"/>
+  <text x="695.5" y="135.7" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" font-weight="600" fill="#3b6e8c">+0.66%</text>
+  <polyline points="95.5,101.7 197.5,102.9 299.5,99.6 401.5,118.3 503.5,102.4 605.5,102.2 707.5,117.2" fill="none" stroke="#8c5a3c" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 3"/>
+  <line x1="95.5" y1="88.7" x2="95.5" y2="114.6" stroke="#8c5a3c" stroke-width="1.3" stroke-opacity="0.75"/>
+  <line x1="92.0" y1="88.7" x2="99.0" y2="88.7" stroke="#8c5a3c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <line x1="92.0" y1="114.6" x2="99.0" y2="114.6" stroke="#8c5a3c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <circle cx="95.5" cy="101.7" r="3.4" fill="#8c5a3c"/>
+  <line x1="197.5" y1="93.9" x2="197.5" y2="111.9" stroke="#8c5a3c" stroke-width="1.3" stroke-opacity="0.75"/>
+  <line x1="194.0" y1="93.9" x2="201.0" y2="93.9" stroke="#8c5a3c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <line x1="194.0" y1="111.9" x2="201.0" y2="111.9" stroke="#8c5a3c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <circle cx="197.5" cy="102.9" r="3.4" fill="#8c5a3c"/>
+  <line x1="299.5" y1="99.0" x2="299.5" y2="100.2" stroke="#8c5a3c" stroke-width="1.3" stroke-opacity="0.75"/>
+  <line x1="296.0" y1="99.0" x2="303.0" y2="99.0" stroke="#8c5a3c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <line x1="296.0" y1="100.2" x2="303.0" y2="100.2" stroke="#8c5a3c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <circle cx="299.5" cy="99.6" r="3.4" fill="#8c5a3c"/>
+  <text x="305.5" y="90.6" text-anchor="start" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" font-weight="600" fill="#8c5a3c">+1.49%</text>
+  <line x1="401.5" y1="112.3" x2="401.5" y2="124.4" stroke="#8c5a3c" stroke-width="1.3" stroke-opacity="0.75"/>
+  <line x1="398.0" y1="112.3" x2="405.0" y2="112.3" stroke="#8c5a3c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <line x1="398.0" y1="124.4" x2="405.0" y2="124.4" stroke="#8c5a3c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <circle cx="401.5" cy="118.3" r="3.4" fill="#8c5a3c"/>
+  <text x="407.5" y="110.3" text-anchor="start" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" font-weight="600" fill="#8c5a3c">+0.79%</text>
+  <line x1="503.5" y1="84.5" x2="503.5" y2="120.2" stroke="#8c5a3c" stroke-width="1.3" stroke-opacity="0.75"/>
+  <line x1="500.0" y1="84.5" x2="507.0" y2="84.5" stroke="#8c5a3c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <line x1="500.0" y1="120.2" x2="507.0" y2="120.2" stroke="#8c5a3c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <circle cx="503.5" cy="102.4" r="3.4" fill="#8c5a3c"/>
+  <line x1="605.5" y1="86.9" x2="605.5" y2="117.3" stroke="#8c5a3c" stroke-width="1.3" stroke-opacity="0.75"/>
+  <line x1="602.0" y1="86.9" x2="609.0" y2="86.9" stroke="#8c5a3c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <line x1="602.0" y1="117.3" x2="609.0" y2="117.3" stroke="#8c5a3c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <circle cx="605.5" cy="102.2" r="3.4" fill="#8c5a3c"/>
+  <text x="611.5" y="93.2" text-anchor="start" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" font-weight="600" fill="#8c5a3c">+1.39%</text>
+  <line x1="707.5" y1="90.4" x2="707.5" y2="143.7" stroke="#8c5a3c" stroke-width="1.3" stroke-opacity="0.75"/>
+  <line x1="704.0" y1="90.4" x2="711.0" y2="90.4" stroke="#8c5a3c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <line x1="704.0" y1="143.7" x2="711.0" y2="143.7" stroke="#8c5a3c" stroke-width="1.2" stroke-opacity="0.75"/>
+  <circle cx="707.5" cy="117.2" r="3.4" fill="#8c5a3c"/>
+</svg>

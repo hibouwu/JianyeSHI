@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CPU SGEMM Passage à l’échelle statique, tests appariés &amp ; cartes Dual-CCD (v10–v13)</title>
+  <style>
+    :where(:root) {
+      color-scheme: light dark;
+      --n-1: #f9f8f5;
+      --n-2: #f2f0eb;
+      --n-3: #e9e6df;
+      --n-5: #e2dfd7;
+      --n-6: #8a867e;
+      --n-7: #635f58;
+      --n-8: #3d3b36;
+      --n-9: #24231f;
+      --n-10: #141311;
+      --accent: #3b596b;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :where(:root) {
+        --n-1: #171614;
+        --n-2: #201f1c;
+        --n-3: #2a2824;
+        --n-5: #2e2c27;
+        --n-6: #858179;
+        --n-7: #a5a097;
+        --n-8: #cbc6bd;
+        --n-9: #e5e1d8;
+        --n-10: #f4f1ea;
+        --accent: #8ab0c7;
+      }
+    }
+    :where(body:not(:has(.page-shell))) {
+      margin: 0 auto;
+      max-width: 800px;
+      padding: 24px 16px;
+      background: var(--n-1);
+      color: var(--n-9);
+      font-family: var(--font-sans);
+    }
+    .wave3-widget {
+      --w3-c0: #8a867e;
+      --w3-c1: #c4682b;
+      --w3-c3: #3b6e8c;
+      --w3-c4: #2b7a57;
+      --w3-c6: #5b4b8a;
+      --w3-c7: #b83a3a;
+      --w3-warn: #a86820;
+      color: var(--n-9);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      min-width: 0;
+    }
+    @media (prefers-color-scheme: dark) {
+      .wave3-widget {
+        --w3-c0: #96928a;
+        --w3-c1: #e88d4f;
+        --w3-c3: #6faad1;
+        --w3-c4: #56b88a;
+        --w3-c6: #a99be8;
+        --w3-c7: #e06c6c;
+        --w3-warn: #deb068;
+      }
+    }
+    .wave3-widget .w3-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--n-5);
+      font-size: 0.75rem;
+    }
+    .wave3-widget .w3-tablist {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .wave3-widget .w3-subcontrols {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .wave3-widget button, .wave3-widget select {
+      font-family: inherit;
+      font-size: 0.75rem;
+      line-height: 1.3;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    .wave3-widget select {
+      padding: 3px 8px;
+      border: 1px solid var(--n-5);
+      background: var(--n-1);
+      color: var(--n-9);
+      max-width: 100%;
+    }
+    .wave3-widget .w3-tab {
+      padding: 4px 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--n-7);
+      font-weight: 500;
+    }
+    .wave3-widget .w3-tab:hover {
+      color: var(--n-10);
+      background: var(--n-3);
+    }
+    .wave3-widget .w3-tab.is-active {
+      background: var(--accent);
+      color: var(--n-1);
+    }
+    .wave3-widget .w3-btn {
+      padding: 3px 8px;
+      border: 1px solid var(--n-5);
+      background: var(--n-1);
+      color: var(--n-7);
+    }
+    .wave3-widget .w3-btn.is-active {
+      background: var(--n-9);
+      color: var(--n-1);
+      border-color: var(--n-9);
+    }
+    .wave3-widget .w3-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .wave3-widget .w3-svg {
+      display: block;
+      width: 100%;
+      min-width: 520px;
+      height: auto;
+      user-select: none;
+    }
+    .wave3-widget .w3-footer {
+      margin-top: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--n-5);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.75rem;
+    }
+    .wave3-widget .w3-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 12px;
+    }
+    .wave3-widget .w3-legend-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 0;
+      border: 0;
+      background: transparent;
+      color: var(--n-9);
+    }
+    .wave3-widget .w3-legend-btn.is-off {
+      opacity: 0.38;
+      text-decoration: line-through;
+    }
+    .wave3-widget .w3-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+    .wave3-widget .w3-readout {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 12px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--n-7);
+    }
+    .wave3-widget .w3-readout strong, .wave3-widget .w3-note strong {
+      color: var(--n-10);
+    }
+    .wave3-widget .w3-note {
+      color: var(--n-7);
+    }
+  </style>
+</head>
+<body>
+  <div class="wave3-widget" id="wave3-root">
+    <div class="w3-toolbar">
+      <div class="w3-tablist" role="tablist">
+        <button type="button" class="w3-tab is-active" data-tab="curve">Courbes multi-cœurs</button>
+        <button type="button" class="w3-tab" data-tab="ci">Tests appariés ABBA</button>
+        <button type="button" class="w3-tab" data-tab="heatmap">Cartes Dual-CCD</button>
+        <button type="button" class="w3-tab" data-tab="scaling">Efficacité parallèle</button>
+      </div>
+      <div class="w3-subcontrols" data-role="subcontrols"></div>
+    </div>
+    <div class="w3-scroll">
+      <svg class="w3-svg" viewBox="0 0 680 280" data-role="chart"></svg>
+    </div>
+    <div class="w3-footer" data-role="footer"></div>
+  </div>
+  <script>
+    (function () {
+      const DATA = {"sizes": [64, 128, 256, 512, 1023, 1024, 1025, 2048, 3072, 4096], "v8_1t": [57.15, 65.0, 69.25, 71.94, 72.67, 73.05, 70.44, 73.29, 72.87, 72.82], "topologies": {"16T_8p8": {"label": "16T Dual-CCD (8+8)", "peak": 1229.312, "threads": 16, "curves": [{"id": "v10", "name": "v10 1D ic (B privé)", "colorVar": "--w3-c0", "defaultOn": true, "vals": [73.57, 298.96, 798.28, 925.32, 985.12, 1005.12, 763.51, 978.82, 986.56, 1013.55]}, {"id": "v11", "name": "v11 1D ic (B partagé)", "colorVar": "--w3-c1", "defaultOn": true, "vals": [64.49, 280.67, 506.29, 877.47, 996.36, 1013.12, 788.89, 1076.43, 1095.53, 1098.58]}, {"id": "v12", "name": "v12 2D (ic, jr)", "colorVar": "--w3-c3", "defaultOn": true, "vals": [72.77, 240.97, 496.87, 877.42, 999.08, 1013.58, 946.15, 1077.13, 1096.37, 1098.83]}, {"id": "v13", "name": "v13 Domaines Dual-CCD", "colorVar": "--w3-c4", "defaultOn": true, "vals": [51.0, 279.89, 752.12, 1009.97, 1051.56, 1071.25, 921.97, 1122.47, 1114.71, 1102.15]}, {"id": "openblas_zen", "name": "openblas_zen (AVX2)", "colorVar": "--w3-c6", "defaultOn": true, "vals": [49.55, 82.74, 316.53, 781.04, 945.76, 1034.56, 991.41, 1122.04, 1138.13, 1135.65]}, {"id": "openblas_512", "name": "openblas (Cooperlake)", "colorVar": "--w3-c7", "defaultOn": false, "vals": [73.15, 85.66, 328.68, 773.48, 910.62, 976.19, 940.38, 1065.47, 1095.3, 1064.05]}]}, "8T_8p0": {"label": "8T Mono-CCD (8+0)", "peak": 614.656, "threads": 8, "curves": [{"id": "v10", "name": "v10 1D ic (B privé)", "colorVar": "--w3-c0", "defaultOn": true, "vals": [100.47, 342.06, 480.31, 517.27, 529.17, 535.8, 451.95, 514.69, 531.45, 536.6]}, {"id": "v11", "name": "v11 1D ic (B partagé)", "colorVar": "--w3-c1", "defaultOn": true, "vals": [90.47, 325.92, 488.06, 546.31, 556.43, 564.79, 473.91, 561.7, 564.32, 559.52]}, {"id": "v12", "name": "v12 2D (ic, jr)", "colorVar": "--w3-c3", "defaultOn": true, "vals": [106.67, 326.98, 490.51, 546.66, 556.85, 564.22, 524.88, 561.13, 563.72, 558.42]}, {"id": "v13", "name": "v13 Domaines Dual-CCD", "colorVar": "--w3-c4", "defaultOn": true, "vals": [80.83, 290.7, 479.13, 545.73, 558.53, 565.17, 527.2, 561.54, 563.99, 559.47]}, {"id": "openblas_zen", "name": "openblas_zen (AVX2)", "colorVar": "--w3-c6", "defaultOn": true, "vals": [49.63, 90.35, 308.82, 478.1, 517.41, 554.03, 534.11, 572.57, 576.19, 575.67]}, {"id": "openblas_512", "name": "openblas (Cooperlake)", "colorVar": "--w3-c7", "defaultOn": false, "vals": [72.75, 93.82, 325.63, 478.09, 497.55, 528.41, 508.82, 547.4, 554.19, 545.15]}]}, "8T_4p4": {"label": "8T Inter-CCD (4+4)", "peak": 614.656, "threads": 8, "curves": [{"id": "v12", "name": "v12 2D (B partagé inter-CCD)", "colorVar": "--w3-c3", "defaultOn": true, "vals": [64.41, 211.37, 427.55, 507.74, 534.78, 542.7, 504.82, 557.76, 561.7, 560.01]}, {"id": "v13", "name": "v13 Domaines Dual-CCD", "colorVar": "--w3-c4", "defaultOn": true, "vals": [70.51, 261.55, 468.42, 531.62, 535.44, 548.1, 475.89, 566.24, 563.56, 557.45]}, {"id": "openblas_zen", "name": "openblas_zen (AVX2)", "colorVar": "--w3-c6", "defaultOn": true, "vals": [49.71, 83.83, 298.79, 475.52, 515.25, 552.97, 533.78, 569.53, 576.08, 574.47]}, {"id": "openblas_512", "name": "openblas (Cooperlake)", "colorVar": "--w3-c7", "defaultOn": false, "vals": [73.1, 86.63, 316.97, 474.11, 492.43, 523.95, 504.61, 546.18, 555.38, 545.35]}]}, "4T_4p0": {"label": "4T Mono-CCD (4+0)", "peak": 307.328, "threads": 4, "curves": [{"id": "v10", "name": "v10 1D ic (B privé)", "colorVar": "--w3-c0", "defaultOn": true, "vals": [106.77, 211.43, 260.41, 276.75, 274.59, 281.77, 248.22, 274.45, 277.6, 277.92]}, {"id": "v11", "name": "v11 1D ic (B partagé)", "colorVar": "--w3-c1", "defaultOn": false, "vals": [94.17, 214.18, 265.53, 280.94, 280.89, 286.0, 253.67, 283.26, 284.48, 282.22]}, {"id": "v12", "name": "v12 2D (ic, jr)", "colorVar": "--w3-c3", "defaultOn": true, "vals": [94.75, 214.84, 266.63, 280.86, 281.46, 286.11, 265.35, 283.32, 284.11, 282.0]}, {"id": "v13", "name": "v13 Domaines Dual-CCD", "colorVar": "--w3-c4", "defaultOn": true, "vals": [79.84, 202.1, 264.34, 281.01, 281.85, 285.95, 265.8, 282.62, 284.0, 281.45]}, {"id": "openblas_zen", "name": "openblas_zen (AVX2)", "colorVar": "--w3-c6", "defaultOn": true, "vals": [49.55, 94.46, 204.08, 260.7, 269.79, 282.38, 274.75, 289.24, 290.56, 290.84]}, {"id": "openblas_512", "name": "openblas (Cooperlake)", "colorVar": "--w3-c7", "defaultOn": false, "vals": [73.13, 98.08, 208.37, 254.74, 256.47, 269.62, 261.5, 276.79, 278.09, 275.1]}]}}, "cis": [{"id": "step13_16t", "title": "v12 → v13 (16T 8+8 Domaines Dual-CCD vs B partagé global)", "note": "Mêmes params 8×32/16×1536×256 : sauf N=1025 (-2,54 % dû au partage 16:17 sur 33 panneaux impairs), gains de +2,91 % à +25,54 % sur N=384..2560.", "pts": [{"N": 384, "g": 25.54, "lo": 25.19, "hi": 25.89, "verdict": "Significativement plus rapide"}, {"N": 768, "g": 14.25, "lo": 14.03, "hi": 14.46, "verdict": "Significativement plus rapide"}, {"N": 1023, "g": 5.12, "lo": 5.0, "hi": 5.23, "verdict": "Significativement plus rapide"}, {"N": 1025, "g": -2.54, "lo": -2.73, "hi": -2.35, "verdict": "Plus lent (asymétrie 16:17)"}, {"N": 1536, "g": 5.21, "lo": 5.06, "hi": 5.36, "verdict": "Significativement plus rapide"}, {"N": 2560, "g": 2.91, "lo": 2.8, "hi": 3.01, "verdict": "Significativement plus rapide"}, {"N": 3840, "g": 0.57, "lo": 0.5, "hi": 0.64, "verdict": "Équivalent à ±1 %"}]}, {"id": "step11_8p0", "title": "v10 → v11 (8T 8+0 Mono-CCD : B privé → B partagé)", "note": "8 cœurs sur un L3 de 32 Mio : réduire jusqu’à 8 pack_b redondants à 1 seul collaboratif améliore les 7 tailles de +3,67 % à +9,69 %.", "pts": [{"N": 384, "g": 3.67, "lo": 3.46, "hi": 3.88, "verdict": "Significativement plus rapide"}, {"N": 768, "g": 5.26, "lo": 5.08, "hi": 5.45, "verdict": "Significativement plus rapide"}, {"N": 1023, "g": 5.3, "lo": 5.17, "hi": 5.43, "verdict": "Significativement plus rapide"}, {"N": 1025, "g": 4.83, "lo": 4.63, "hi": 5.03, "verdict": "Significativement plus rapide"}, {"N": 1536, "g": 9.69, "lo": 9.53, "hi": 9.85, "verdict": "Significativement plus rapide"}, {"N": 2560, "g": 6.85, "lo": 6.68, "hi": 7.03, "verdict": "Significativement plus rapide"}, {"N": 3840, "g": 4.88, "lo": 4.8, "hi": 4.97, "verdict": "Significativement plus rapide"}]}, {"id": "step11_16t", "title": "v10 → v11 (16T 8+8 Dual-CCD : croisement topologie × taille)", "note": "À 16T dual-CCD, une barrière globale 16 cœurs par étape et la lecture inter-CCD de TEAM_B dégradent N=384 (-13,88 %) et N=768 (-5,42 %), puis inversent à +1,27 %–+11,51 % dès N≥1023.", "pts": [{"N": 384, "g": -13.88, "lo": -14.17, "hi": -13.58, "verdict": "Significativement plus lent"}, {"N": 768, "g": -5.42, "lo": -5.78, "hi": -5.06, "verdict": "Significativement plus lent"}, {"N": 1023, "g": 1.27, "lo": 1.11, "hi": 1.43, "verdict": "Significativement plus rapide"}, {"N": 1025, "g": 3.79, "lo": 3.69, "hi": 3.88, "verdict": "Significativement plus rapide"}, {"N": 1536, "g": 5.1, "lo": 4.94, "hi": 5.26, "verdict": "Significativement plus rapide"}, {"N": 2560, "g": 11.51, "lo": 11.31, "hi": 11.7, "verdict": "Significativement plus rapide"}, {"N": 3840, "g": 7.61, "lo": 7.48, "hi": 7.74, "verdict": "Significativement plus rapide"}]}, {"id": "step12_16t", "title": "v11 → v12 (16T 8+8 : 1D ic → repli 2D (ic, jr))", "note": "Le découpage 2D élimine les cœurs inactifs en fin de vague : N=384 (+19,19 %) et N=1025 (+19,65 %).", "pts": [{"N": 384, "g": 19.19, "lo": 18.87, "hi": 19.5, "verdict": "Significativement plus rapide"}, {"N": 768, "g": 0.28, "lo": 0.11, "hi": 0.45, "verdict": "Équivalent à ±1 %"}, {"N": 1023, "g": 0.38, "lo": 0.25, "hi": 0.51, "verdict": "Équivalent à ±1 %"}, {"N": 1025, "g": 19.65, "lo": 19.39, "hi": 19.91, "verdict": "Significativement plus rapide"}, {"N": 1536, "g": 0.05, "lo": -0.01, "hi": 0.11, "verdict": "Équivalent à ±1 %"}, {"N": 2560, "g": 0.12, "lo": 0.07, "hi": 0.18, "verdict": "Équivalent à ±1 %"}, {"N": 3840, "g": -0.08, "lo": -0.13, "hi": -0.04, "verdict": "Équivalent à ±1 %"}]}, {"id": "step13_4p4", "title": "v12 → v13 (8T 4+4 Inter-CCD : TEAM_B local vs partagé)", "note": "En 4+4 inter-CCD, supprimer le partage de TEAM_B accélère N=384 (+11,12 %), 768 (+2,54 %) et 1536 (+1,35 %) ; N=1025 recule de -5,48 % (biais 16:17).", "pts": [{"N": 384, "g": 11.12, "lo": 10.81, "hi": 11.43, "verdict": "Significativement plus rapide"}, {"N": 768, "g": 2.54, "lo": 2.38, "hi": 2.69, "verdict": "Significativement plus rapide"}, {"N": 1023, "g": -0.21, "lo": -0.36, "hi": -0.07, "verdict": "Équivalent à ±1 %"}, {"N": 1025, "g": -5.48, "lo": -5.64, "hi": -5.32, "verdict": "Significativement plus lent"}, {"N": 1536, "g": 1.35, "lo": 1.27, "hi": 1.43, "verdict": "Significativement plus rapide"}, {"N": 2560, "g": 0.19, "lo": 0.12, "hi": 0.26, "verdict": "Équivalent à ±1 %"}, {"N": 3840, "g": -0.98, "lo": -1.21, "hi": -0.75, "verdict": "Chevauche la borne -1 %"}]}, {"id": "step13_8p0", "title": "v12 → v13 (8T 8+0 Mono-CCD contrôle sans surcoût)", "note": "Sur 1 CCD (G=1, 8 cœurs), N=768..3840 restent dans ±1 % (-0,14 % à +0,40 %), confirmant l’absence de surcoût de la barrière spin C11.", "pts": [{"N": 384, "g": -0.96, "lo": -1.16, "hi": -0.75, "verdict": "Chevauche la borne -1 %"}, {"N": 768, "g": -0.06, "lo": -0.24, "hi": 0.13, "verdict": "Équivalent à ±1 %"}, {"N": 1023, "g": 0.02, "lo": -0.14, "hi": 0.17, "verdict": "Équivalent à ±1 %"}, {"N": 1025, "g": 0.4, "lo": 0.27, "hi": 0.52, "verdict": "Équivalent à ±1 %"}, {"N": 1536, "g": -0.02, "lo": -0.09, "hi": 0.04, "verdict": "Équivalent à ±1 %"}, {"N": 2560, "g": -0.14, "lo": -0.22, "hi": -0.07, "verdict": "Équivalent à ±1 %"}, {"N": 3840, "g": 0.05, "lo": -0.07, "hi": 0.18, "verdict": "Équivalent à ±1 %"}]}, {"id": "v13_vs_zen", "title": "v13 vs openblas_zen_mt (16T, positif = v13 plus rapide)", "note": "Avantage net de v13 sur openblas_zen_mt : +6,6 % à +49,0 % sur N=384..1023, égalité (±1 %) à N=1536/2560, retrait à N=1025 (-7,69 %) et N=3840 (-1,85 %).", "pts": [{"N": 384, "g": 49.01, "lo": 48.58, "hi": 49.44, "verdict": "v13 nettement plus rapide"}, {"N": 768, "g": 6.59, "lo": 6.39, "hi": 6.79, "verdict": "v13 nettement plus rapide"}, {"N": 1023, "g": 10.54, "lo": 10.14, "hi": 10.94, "verdict": "v13 nettement plus rapide"}, {"N": 1025, "g": -7.69, "lo": -8.01, "hi": -7.37, "verdict": "v13 plus lent (panneaux 16:17)"}, {"N": 1536, "g": 0.04, "lo": -0.12, "hi": 0.21, "verdict": "Équivalent à ±1 %"}, {"N": 2560, "g": 0.16, "lo": -0.02, "hi": 0.34, "verdict": "Équivalent à ±1 %"}, {"N": 3840, "g": -1.85, "lo": -1.93, "hi": -1.77, "verdict": "v13 un peu plus lent (-1,85 %)"}]}, {"id": "step10_1t", "title": "v8 → v10@1T (Contrôle du surcoût parallèle persistant)", "note": "À paramètres égaux, les 7 tailles varient de -0,20 % à -0,05 %, au cœur de ±1 %, prouvant l’absence de surcoût OpenMP persistant/TLS.", "pts": [{"N": 384, "g": -0.15, "lo": -0.24, "hi": -0.06, "verdict": "Équivalent à ±1 %"}, {"N": 511, "g": -0.2, "lo": -0.28, "hi": -0.13, "verdict": "Équivalent à ±1 %"}, {"N": 513, "g": -0.17, "lo": -0.25, "hi": -0.09, "verdict": "Équivalent à ±1 %"}, {"N": 768, "g": -0.13, "lo": -0.27, "hi": 0.01, "verdict": "Équivalent à ±1 %"}, {"N": 1023, "g": -0.05, "lo": -0.14, "hi": 0.04, "verdict": "Équivalent à ±1 %"}, {"N": 1025, "g": -0.07, "lo": -0.17, "hi": 0.03, "verdict": "Équivalent à ±1 %"}, {"N": 1536, "g": -0.08, "lo": -0.23, "hi": 0.07, "verdict": "Équivalent à ±1 %"}]}, {"id": "stepctrl_v13_asm", "title": "v13 (intrinsics C) → v13_asm (contrôle ASM 12×32, 16T, 4 proc.)", "note": "Contrôle interne sur 4 processus : remplacer les intrinsics C par un micro-noyau assembleur à 12×32/12×1536×256 donne un écart ponctuel de +0,12 % à +0,78 % sur les 7 tailles à 16T (2 équivalents, 5 non concluants franchissant +1 %).", "pts": [{"N": 384, "g": 0.78, "lo": 0.51, "hi": 1.06, "verdict": "Chevauche la borne +1 %"}, {"N": 768, "g": 0.24, "lo": -0.56, "hi": 1.05, "verdict": "IC chevauche ±1 %"}, {"N": 1023, "g": 0.39, "lo": -0.13, "hi": 0.91, "verdict": "Équivalent à ±1 %"}, {"N": 1025, "g": 0.12, "lo": -0.06, "hi": 0.3, "verdict": "Équivalent à ±1 %"}, {"N": 1536, "g": 0.45, "lo": -0.25, "hi": 1.15, "verdict": "IC chevauche ±1 %"}, {"N": 2560, "g": 0.44, "lo": -0.67, "hi": 1.56, "verdict": "IC chevauche ±1 %"}, {"N": 3840, "g": 0.66, "lo": 0.26, "hi": 1.07, "verdict": "Chevauche la borne +1 %"}]}], "heatmaps": [{"id": "MB_v13_16T_8p8", "label": "v13 Dual-CCD (16T, 8+8) : MC × NC (pic 1002,79 GFLOPS)", "rows": ["MC=16", "MC=32", "MC=48", "MC=64", "MC=96", "MC=128", "MC=192"], "cols": ["NC=256", "NC=384", "NC=512", "NC=768", "NC=1024", "NC=1536"], "mat": [[978.24, 984.29, 995.78, 998.15, 999.25, 1002.79], [969.54, 978.92, 990.61, 991.6, 996.27, 999.63], [906.84, 913.45, 929.62, 931.03, 934.43, 937.59], [958.66, 964.76, 977.89, 979.2, 981.54, 985.34], [843.18, 843.6, 868.73, 870.76, 872.46, 878.61], [920.56, 927.66, 940.77, 942.74, 945.55, 949.56], [771.1, 775.36, 798.65, 800.64, 804.79, 808.19]], "note": "TEAM_B local par CCD + barrière spin : 6 cases dans MC∈[16,32] × NC∈[768,1536] atteignent le plateau ≥99 % (98,8 %–99,3 % à NC=512), +13,91 % vs v12."}, {"id": "MB_v12_16T_8p8", "label": "v12 Repli 2D (16T, 8+8) : MC × NC (pic 879,59 GFLOPS)", "rows": ["MC=16", "MC=32", "MC=48", "MC=64", "MC=96", "MC=128", "MC=192"], "cols": ["NC=256", "NC=384", "NC=512", "NC=768", "NC=1024", "NC=1536"], "mat": [[786.66, 826.03, 869.29, 857.14, 878.6, 879.59], [778.37, 817.42, 859.85, 850.92, 869.87, 870.45], [724.9, 758.67, 811.98, 804.82, 826.04, 826.24], [764.38, 799.58, 842.57, 836.33, 852.95, 855.07], [678.92, 708.59, 770.22, 763.22, 783.13, 785.54], [724.31, 759.91, 810.45, 802.84, 820.59, 823.63], [619.4, 644.05, 715.04, 711.62, 733.5, 733.8]], "note": "Le pavage 2D (ic, jr) supprime les cœurs inactifs, mais un TEAM_B unique et la duplication de pack_a bloquent encore l’optimum à MC=16."}, {"id": "MB_v11_16T_8p8", "label": "v11 B partagé (16T, 8+8) : MC × NC (pic 880,41 GFLOPS)", "rows": ["MC=16", "MC=32", "MC=48", "MC=64", "MC=96", "MC=128", "MC=192"], "cols": ["NC=256", "NC=384", "NC=512", "NC=768", "NC=1024", "NC=1536"], "mat": [[786.92, 825.58, 868.68, 858.99, 879.35, 880.41], [767.14, 805.14, 846.73, 838.55, 855.62, 858.44], [628.33, 653.11, 678.18, 673.74, 685.26, 686.81], [636.46, 653.0, 668.64, 663.49, 676.5, 677.84], [479.43, 489.91, 499.85, 498.15, 504.5, 506.44], [422.69, 428.59, 434.09, 436.48, 438.85, 439.54], [327.37, 332.81, 337.36, 339.15, 340.38, 341.23]], "note": "Parallélisme 1D ic + TEAM_B partagé global : passer MC de 32 à 48 fait chuter le débit de 22 % par déséquilibre de vague."}, {"id": "MB_v10_16T_8p8", "label": "v10 B privé (16T, 8+8) : MC × NC (pic 937,04 GFLOPS)", "rows": ["MC=16", "MC=32", "MC=48", "MC=64", "MC=96", "MC=128", "MC=192"], "cols": ["NC=256", "NC=384", "NC=512", "NC=768", "NC=1024", "NC=1536"], "mat": [[913.61, 922.54, 937.04, 931.83, 936.56, 933.26], [812.97, 816.22, 829.54, 827.38, 827.16, 825.84], [646.36, 649.26, 658.42, 656.84, 657.69, 657.93], [633.9, 637.83, 644.81, 642.89, 645.84, 643.91], [474.55, 476.86, 482.67, 483.23, 484.01, 484.66], [412.77, 415.84, 419.97, 419.28, 419.89, 418.19], [319.69, 321.89, 324.61, 323.84, 325.49, 325.68]], "note": "Chaque thread emballe PRIVATE_B : 937 GFLOPS à MC=16 avec une barrière, mais chute de plus de 55 % dès MC≥128."}, {"id": "MB_v13_8T_4p4", "label": "v13 Dual-CCD (8T, 4+4) : MC × NC (pic 533,10 GFLOPS)", "rows": ["MC=16", "MC=32", "MC=48", "MC=64", "MC=96", "MC=128", "MC=192"], "cols": ["NC=256", "NC=384", "NC=512", "NC=768", "NC=1024", "NC=1536"], "mat": [[521.28, 523.45, 529.26, 530.44, 531.66, 533.09], [518.44, 522.28, 529.23, 528.76, 531.37, 533.1], [494.03, 497.22, 503.5, 505.04, 506.88, 508.64], [517.5, 521.9, 528.43, 528.67, 530.87, 532.74], [469.61, 473.12, 480.37, 481.4, 482.51, 485.16], [506.27, 510.11, 516.48, 517.16, 519.07, 520.82], [434.26, 437.98, 444.46, 445.5, 448.18, 449.88]], "note": "Placement 4+4 inter-CCD : un TEAM_B par domaine élargit le plateau ≥99 % à MC∈[16,64] × NC∈[512,1536]."}, {"id": "MB_v12_8T_4p4", "label": "v12 Repli 2D (8T, 4+4) : MC × NC (pic 517,10 GFLOPS)", "rows": ["MC=16", "MC=32", "MC=48", "MC=64", "MC=96", "MC=128", "MC=192"], "cols": ["NC=256", "NC=384", "NC=512", "NC=768", "NC=1024", "NC=1536"], "mat": [[496.63, 495.61, 511.32, 512.68, 515.76, 517.1], [491.36, 490.13, 504.53, 506.54, 510.21, 510.31], [461.7, 460.42, 478.37, 479.74, 484.18, 483.99], [484.24, 483.76, 498.94, 500.38, 504.21, 503.99], [436.32, 436.16, 456.33, 457.52, 462.03, 462.49], [470.09, 468.64, 485.7, 487.22, 490.85, 491.35], [397.7, 395.35, 423.33, 425.76, 431.27, 431.0]], "note": "En 4+4 inter-CCD avec un TEAM_B unique, les performances sont inférieures d’environ 3,1 % à v13 localisé par CCD."}, {"id": "MB_v13_8T_8p0", "label": "v13 Mono-CCD (8T, 8+0) : MC × NC (pic 541,60 GFLOPS)", "rows": ["MC=16", "MC=32", "MC=48", "MC=64", "MC=96", "MC=128", "MC=192"], "cols": ["NC=256", "NC=384", "NC=512", "NC=768", "NC=1024", "NC=1536"], "mat": [[520.81, 525.61, 535.83, 536.87, 538.75, 541.6], [513.94, 519.38, 528.13, 530.58, 533.62, 534.76], [482.87, 484.26, 501.06, 504.12, 507.41, 508.5], [509.7, 514.95, 525.4, 527.45, 530.26, 531.18], [454.28, 459.34, 475.66, 478.62, 482.99, 484.28], [496.4, 500.53, 512.89, 515.46, 518.42, 519.58], [411.88, 416.62, 437.96, 440.85, 445.99, 447.18]], "note": "Sur 1 CCD (G=1, 8 cœurs), performances équivalentes à v12 : aucun surcoût fixe de sonde topologique ni de barrière spin."}, {"id": "MB_v12_8T_8p0", "label": "v12 Repli 2D (8T, 8+0) : MC × NC (pic 544,68 GFLOPS)", "rows": ["MC=16", "MC=32", "MC=48", "MC=64", "MC=96", "MC=128", "MC=192"], "cols": ["NC=256", "NC=384", "NC=512", "NC=768", "NC=1024", "NC=1536"], "mat": [[522.59, 528.53, 537.21, 539.89, 541.89, 544.68], [517.17, 521.97, 530.61, 533.97, 536.93, 537.89], [485.51, 488.28, 503.93, 505.67, 509.79, 511.45], [513.41, 518.38, 528.61, 530.92, 532.93, 535.04], [457.08, 461.04, 477.96, 480.2, 485.23, 485.43], [499.34, 504.02, 516.7, 518.66, 521.79, 522.39], [413.12, 413.01, 440.11, 442.22, 447.46, 448.32]], "note": "8 cœurs partageant un L3 de 32 Mio atteignent le plateau 1 % pour MC=16 × NC∈[768,1536]."}, {"id": "MB_v11_8T_8p0", "label": "v11 B partagé (8T, 8+0) : MC × NC (pic 544,57 GFLOPS)", "rows": ["MC=16", "MC=32", "MC=48", "MC=64", "MC=96", "MC=128", "MC=192"], "cols": ["NC=256", "NC=384", "NC=512", "NC=768", "NC=1024", "NC=1536"], "mat": [[523.66, 528.34, 538.87, 540.4, 542.78, 544.57], [516.77, 521.5, 530.92, 533.2, 536.59, 537.27], [426.88, 430.81, 437.95, 439.65, 442.66, 443.75], [455.9, 461.09, 469.63, 471.53, 474.12, 475.33], [353.87, 357.58, 363.64, 365.38, 366.82, 367.97], [350.12, 353.36, 359.68, 361.37, 363.73, 363.73], [255.16, 257.64, 261.83, 262.94, 264.38, 264.94]], "note": "Réduire 8 pack_b redondants à 1 seul collaboratif sur 1 CCD surpasse v10 sur toutes les tailles."}, {"id": "MB_v10_8T_8p0", "label": "v10 B privé (8T, 8+0) : MC × NC (pic 516,05 GFLOPS)", "rows": ["MC=16", "MC=32", "MC=48", "MC=64", "MC=96", "MC=128", "MC=192"], "cols": ["NC=256", "NC=384", "NC=512", "NC=768", "NC=1024", "NC=1536"], "mat": [[500.71, 505.45, 513.11, 513.86, 515.28, 516.05], [496.36, 500.49, 507.27, 508.13, 510.13, 509.21], [410.22, 413.53, 419.88, 420.33, 421.69, 421.75], [436.57, 439.81, 446.14, 446.96, 448.83, 449.19], [340.81, 343.38, 348.31, 348.99, 350.82, 350.41], [336.43, 339.47, 344.3, 344.63, 346.39, 345.62], [247.28, 249.22, 252.1, 253.51, 255.23, 254.96]], "note": "8 copies privées de B_c entraînent environ 5,2 % de perte dans le L3 de 32 Mio d’un CCD."}]};
+      const root = document.getElementById("wave3-root");
+      if (!root) return;
+      const svgEl = root.querySelector('[data-role="chart"]');
+      const subEl = root.querySelector('[data-role="subcontrols"]');
+      const footEl = root.querySelector('[data-role="footer"]');
+      const NS = "http://www.w3.org/2000/svg";
+
+      const state = {
+        tab: "curve",
+        topo: "16T_8p8",
+        unit: "gflops",
+        activeSeries: { v10: true, v11: true, v12: true, v13: true, openblas_zen: true, openblas_512: false },
+        hoverSizeIdx: 7,
+        ciIdx: 0,
+        hoverCiIdx: 3,
+        hmIdx: 0,
+        hoverHm: null,
+        scaleSizeIdx: 7,
+      };
+
+      function mk(tag, attrs, text) {
+        const el = document.createElementNS(NS, tag);
+        if (attrs) for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+        if (text !== undefined) el.textContent = text;
+        return el;
+      }
+
+      function heatFill(norm) {
+        const t = Math.max(0, Math.min(1, norm));
+        const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme : dark)").matches;
+        const stops = dark
+          ? [[0, [44, 41, 36]], [0.4, [42, 72, 92]], [0.75, [42, 106, 82]], [1, [68, 158, 116]]]
+          : [[0, [240, 235, 224]], [0.4, [212, 229, 238]], [0.75, [168, 214, 194]], [1, [88, 166, 131]]];
+        for (let i = 0; i < stops.length - 1; i++) {
+          const [t0, c0] = stops[i], [t1, c1] = stops[i + 1];
+          if (t <= t1) {
+            const u = (t - t0) / (t1 - t0 || 1);
+            const r = Math.round(c0[0] + u * (c1[0] - c0[0]));
+            const g = Math.round(c0[1] + u * (c1[1] - c0[1]));
+            const b = Math.round(c0[2] + u * (c1[2] - c0[2]));
+            return `rgb(${r},${g},${b})`;
+          }
+        }
+        return "rgb(88,166,131)";
+      }
+
+      function renderSub() {
+        subEl.innerHTML = "";
+        if (state.tab === "curve") {
+          const sel = document.createElement("select");
+          Object.entries(DATA.topologies).forEach(([k, v]) => {
+            const opt = document.createElement("option");
+            opt.value = k;
+            opt.textContent = v.label;
+            if (k === state.topo) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          sel.onchange = () => { state.topo = sel.value; render(); };
+          subEl.appendChild(sel);
+
+          [["gflops", "GFLOPS"], ["pct", "% Pic"], ["speedup", "Gain vs v8@1T"]].forEach(([u, lbl]) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = state.unit === u ? "w3-btn is-active" : "w3-btn";
+            b.textContent = lbl;
+            b.onclick = () => { state.unit = u; render(); };
+            subEl.appendChild(b);
+          });
+        } else if (state.tab === "ci") {
+          const sel = document.createElement("select");
+          DATA.cis.forEach((c, idx) => {
+            const opt = document.createElement("option");
+            opt.value = String(idx);
+            opt.textContent = c.title;
+            if (idx === state.ciIdx) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          sel.onchange = () => { state.ciIdx = Number(sel.value); render(); };
+          subEl.appendChild(sel);
+        } else if (state.tab === "heatmap") {
+          const sel = document.createElement("select");
+          DATA.heatmaps.forEach((h, idx) => {
+            const opt = document.createElement("option");
+            opt.value = String(idx);
+            opt.textContent = h.label;
+            if (idx === state.hmIdx) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          sel.onchange = () => { state.hmIdx = Number(sel.value); state.hoverHm = null; render(); };
+          subEl.appendChild(sel);
+        } else {
+          [2, 3, 5, 6, 7, 9].forEach(idx => {
+            const sz = DATA.sizes[idx];
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = state.scaleSizeIdx === idx ? "w3-btn is-active" : "w3-btn";
+            b.textContent = `N=${sz}`;
+            b.onclick = () => { state.scaleSizeIdx = idx; render(); };
+            subEl.appendChild(b);
+          });
+        }
+      }
+
+      function renderCurve() {
+        svgEl.setAttribute("viewBox", "0 0 680 264");
+        svgEl.innerHTML = "";
+        const tp = DATA.topologies[state.topo];
+        const x0 = 54, x1 = 656, y0 = 22, y1 = 226;
+        const u = state.unit;
+        const hi = u === "pct" ? 105 : (u === "speedup" ? tp.threads * 1.05 : tp.peak * 1.06);
+        const my = v => y1 - (v / hi) * (y1 - y0);
+        const mx = i => x0 + (i / (DATA.sizes.length - 1)) * (x1 - x0);
+
+        const ticks = u === "pct"
+          ? [0, 25, 50, 75, 100]
+          : (u === "speedup"
+            ? [0, tp.threads * 0.25, tp.threads * 0.5, tp.threads * 0.75, tp.threads]
+            : (tp.threads === 16 ? [0, 300, 600, 900, 1200] : (tp.threads === 8 ? [0, 150, 300, 450, 600] : [0, 80, 160, 240, 300])));
+
+        ticks.forEach(t => {
+          const ty = my(t);
+          svgEl.appendChild(mk("line", { x1: x0, y1: ty, x2: x1, y2: ty, stroke: "var(--n-5)", "stroke-width": 1 }));
+          const lbl = u === "pct" ? `${t}%` : (u === "speedup" ? `${t}x` : String(t));
+          svgEl.appendChild(mk("text", { x: x0 - 8, y: ty + 4, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 10.2, fill: "var(--n-6)" }, lbl));
+        });
+
+        const capVal = u === "pct" ? 100 : (u === "speedup" ? tp.threads : tp.peak);
+        const yp = my(capVal);
+        svgEl.appendChild(mk("line", { x1: x0, y1: yp, x2: x1, y2: yp, stroke: "var(--w3-warn)", "stroke-width": 1.2, "stroke-dasharray": "5 4" }));
+        const capText = u === "pct" ? "Pic 100 %" : (u === "speedup" ? `Linéaire idéal ${tp.threads},0x` : `Pic théorique ${tp.threads}T : ${tp.peak.toFixed(2)} GFLOPS`);
+        svgEl.appendChild(mk("text", { x: x1, y: yp - 5, "text-anchor": "end", "font-size": 10, fill: "var(--w3-warn)" }, capText));
+
+        DATA.sizes.forEach((sz, idx) => {
+          const tx = mx(idx);
+          const isHover = idx === state.hoverSizeIdx;
+          svgEl.appendChild(mk("line", { x1: tx, y1: y0, x2: tx, y2: y1, stroke: isHover ? "var(--accent)" : "var(--n-5)", "stroke-width": isHover ? 1.4 : 0.7, "stroke-opacity": isHover ? 0.9 : 0.6 }));
+          svgEl.appendChild(mk("text", { x: tx, y: y1 + 18, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": 10, "font-weight": isHover ? "700" : "400", fill : isHover ? "var(--n-10)" : "var(--n-6)" }, String(sz)));
+        });
+
+        tp.curves.forEach(c => {
+          if (!state.activeSeries[c.id]) return;
+          const col = `var(${c.colorVar})`;
+          const pts = c.vals.map((gv, i) => {
+            const v = u === "pct" ? (gv / tp.peak) * 100 : (u === "speedup" ? gv / DATA.v8_1t[i] : gv);
+            return `${mx(i).toFixed(1)},${my(Math.min(hi, Math.max(0, v))).toFixed(1)}`;
+          }).join(" ");
+          svgEl.appendChild(mk("polyline", { points: pts, fill: "none", stroke: col, "stroke-width": c.id === "v13" ? 2.6 : 1.9, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+          c.vals.forEach((gv, i) => {
+            const v = u === "pct" ? (gv / tp.peak) * 100 : (u === "speedup" ? gv / DATA.v8_1t[i] : gv);
+            svgEl.appendChild(mk("circle", { cx: mx(i), cy: my(Math.min(hi, Math.max(0, v))), r: i === state.hoverSizeIdx ? 4.2 : 2.9, fill: col }));
+          });
+        });
+
+        const stepW = (x1 - x0) / (DATA.sizes.length - 1);
+        DATA.sizes.forEach((_, idx) => {
+          const hit = mk("rect", { x: mx(idx) - stepW / 2, y: y0, width: stepW, height: y1 - y0 + 24, fill: "transparent", style: "cursor:pointer" });
+          hit.onmouseenter = () => { state.hoverSizeIdx = idx; render(); };
+          hit.onclick = () => { state.hoverSizeIdx = idx; render(); };
+          svgEl.appendChild(hit);
+        });
+      }
+
+      function fmtSignedPct(v) {
+        return `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`;
+      }
+
+      function renderCI() {
+        svgEl.setAttribute("viewBox", "0 0 680 260");
+        svgEl.innerHTML = "";
+        const cset = DATA.cis[state.ciIdx];
+        const pts = cset.pts;
+        const x0 = 72, x1 = 618, y0 = 24, y1 = 232;
+        const allVals = pts.flatMap(p => [p.lo, p.hi, -2, 2]);
+        const minV = Math.floor(Math.min(...allVals) - 1);
+        const maxV = Math.ceil(Math.max(...allVals) + 1);
+        const mx = v => x0 + ((v - minV) / (maxV - minV)) * (x1 - x0);
+        const rowH = (y1 - y0) / pts.length;
+
+        const xM1 = mx(-1), xP1 = mx(1), xZ = mx(0);
+        svgEl.appendChild(mk("rect", { x: xM1, y: y0, width: Math.max(1, xP1 - xM1), height: y1 - y0, fill: "var(--w3-warn)", "fill-opacity": 0.12 }));
+        svgEl.appendChild(mk("line", { x1: xZ, y1: y0, x2: xZ, y2: y1, stroke: "var(--n-6)", "stroke-width": 1.2 }));
+        svgEl.appendChild(mk("text", { x: (xM1 + xP1) / 2, y: y0 - 7, "text-anchor": "middle", "font-size": 10, fill: "var(--w3-warn)" }, "Bande ±1 %"));
+
+        const span = maxV - minV;
+        const step = span > 40 ? 10 : (span > 16 ? 5 : (span > 8 ? 2 : 1));
+        for (let t = Math.ceil(minV / step) * step; t <= maxV; t += step) {
+          const tx = mx(t);
+          svgEl.appendChild(mk("line", { x1: tx, y1: y1, x2: tx, y2: y1 + 4, stroke: "var(--n-6)" }));
+          svgEl.appendChild(mk("text", { x: tx, y: y1 + 17, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": 10, fill: "var(--n-6)" }, `${t > 0 ? "+" : ""}${t}%`));
+        }
+
+        pts.forEach((p, idx) => {
+          const cy = y0 + (idx + 0.5) * rowH;
+          const isHover = idx === state.hoverCiIdx;
+          if (isHover) {
+            svgEl.appendChild(mk("rect", { x: x0, y: y0 + idx * rowH + 1, width: x1 - x0, height: rowH - 2, rx: 3, fill: "var(--n-3)", "fill-opacity": 0.45 }));
+          }
+          svgEl.appendChild(mk("line", { x1: x0, y1: cy, x2: x1, y2: cy, stroke: "var(--n-5)", "stroke-width": 0.7 }));
+          svgEl.appendChild(mk("text", { x: x0 - 10, y: cy + 4, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 10.5, "font-weight": isHover ? "700" : "400", fill : isHover ? "var(--n-10)" : "var(--n-8)" }, `N=${p.N}`));
+          const col = (/\blent\b/i.test(p.verdict)) ? "var(--w3-c7)" : (p.verdict.includes("rapide")) ? "var(--w3-c4)" : ((p.verdict.includes("Équivalent") || p.verdict.includes("Égalité"))) ? "var(--w3-warn)" : "var(--w3-c3)";
+          const lx = mx(p.lo), hx = mx(p.hi), cx = mx(p.g);
+          svgEl.appendChild(mk("line", { x1: lx, y1: cy, x2: hx, y2: cy, stroke: col, "stroke-width": 2.4 }));
+          svgEl.appendChild(mk("circle", { cx: cx, cy: cy, r: isHover ? 4.6 : 4, fill: col }));
+          const lbl = fmtSignedPct(p.g);
+          svgEl.appendChild(mk("text", { x: Math.min(x1 + 4, hx + 7), y: cy + 3.8, "font-family": "var(--font-mono)", "font-size": 10, "font-weight": isHover ? "700" : "400", fill : "var(--n-9)" }, lbl));
+
+          const hit = mk("rect", { x: 10, y: y0 + idx * rowH, width: 660, height: rowH, fill: "transparent", style: "cursor:pointer" });
+          hit.onmouseenter = () => { state.hoverCiIdx = idx; render(); };
+          hit.onclick = () => { state.hoverCiIdx = idx; render(); };
+          svgEl.appendChild(hit);
+        });
+      }
+
+      function renderHeatmap() {
+        const hm = DATA.heatmaps[state.hmIdx];
+        const nr = hm.rows.length, nc = hm.cols.length;
+        const H = Math.max(250, 56 + nr * 33);
+        svgEl.setAttribute("viewBox", `0 0 680 ${H}`);
+        svgEl.innerHTML = "";
+        const x0 = 92, y0 = 20, cw = Math.min(86, 540 / nc), ch = 31;
+        const vals = hm.mat.flat();
+        const lo = Math.min(...vals), hi = Math.max(...vals);
+
+        hm.cols.forEach((cl, ci) => {
+          svgEl.appendChild(mk("text", { x: x0 + (ci + 0.5) * cw, y: y0 + nr * ch + 18, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": 10.2, fill: "var(--n-7)" }, cl));
+        });
+
+        hm.rows.forEach((rl, ri) => {
+          svgEl.appendChild(mk("text", { x: x0 - 8, y: y0 + (ri + 0.5) * ch + 4, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 10.2, fill: "var(--n-7)" }, rl));
+          hm.cols.forEach((cl, ci) => {
+            const v = hm.mat[ri][ci];
+            const rx = x0 + ci * cw, ry = y0 + ri * ch;
+            const norm = hi > lo ? (v - lo) / (hi - lo) : 1;
+            const isBest = v === hi;
+            const in1pct = v >= 0.99 * hi;
+            const pct = (100 * v / hi).toFixed(2);
+            const rect = mk("rect", {
+              x: rx + 1.5, y: ry + 1.5, width: cw - 3, height: ch - 3, rx: 3,
+              fill: heatFill(norm),
+              stroke: isBest ? "var(--w3-c4)" : (in1pct ? "var(--w3-warn)" : "transparent"),
+              "stroke-width": isBest ? 2.2 : (in1pct ? 1.3 : 0),
+              style: "cursor:pointer"
+            });
+            rect.onmouseenter = () => { state.hoverHm = { r: rl, c: cl, v, pct }; renderFooter(); };
+            svgEl.appendChild(rect);
+            svgEl.appendChild(mk("text", {
+              x: rx + cw / 2, y: ry + ch / 2 + 4, "text-anchor": "middle",
+              "font-family": "var(--font-mono)", "font-size": 10,
+              "font-weight": isBest ? "700" : "500", fill : "var(--n-10)",
+              "pointer-events": "none"
+            }, v.toFixed(1)));
+          });
+        });
+      }
+
+      function renderScaling() {
+        svgEl.setAttribute("viewBox", "0 0 680 250");
+        svgEl.innerHTML = "";
+        const i = state.scaleSizeIdx;
+        const base = DATA.v8_1t[i];
+        const rows = [
+          { name: "v8 Base 1T", g: base, t: 1, col: "var(--w3-c0)" },
+          { name: "v13 1-CCD (4T 4+0)", g: DATA.topologies["4T_4p0"].curves.find(c => c.id === "v13").vals[i], t : 4, col : "var(--w3-c3)" },
+          { name: "v13 1-CCD (8T 8+0)", g: DATA.topologies["8T_8p0"].curves.find(c => c.id === "v13").vals[i], t : 8, col : "var(--w3-c4)" },
+          { name: "v13 X-CCD (8T 4+4)", g: DATA.topologies["8T_4p4"].curves.find(c => c.id === "v13").vals[i], t : 8, col : "var(--w3-c1)" },
+          { name: "v12 B partagé (16T)", g: DATA.topologies["16T_8p8"].curves.find(c => c.id === "v12").vals[i], t : 16, col : "var(--w3-c3)" },
+          { name: "v13 2-CCD (16T 8+8)", g: DATA.topologies["16T_8p8"].curves.find(c => c.id === "v13").vals[i], t : 16, col : "var(--w3-c4)" },
+          { name: "openblas_zen (16T 8+8)", g: DATA.topologies["16T_8p8"].curves.find(c => c.id === "openblas_zen").vals[i], t: 16, col: "var(--w3-c6)" },
+        ];
+        const x0 = 152, x1 = 472, y0 = 20, rowH = 31;
+        svgEl.appendChild(mk("line", { x1: x1, y1: y0, x2: x1, y2: y0 + rows.length * rowH - 6, stroke: "var(--w3-warn)", "stroke-width": 1.3, "stroke-dasharray": "4 3" }));
+        svgEl.appendChild(mk("text", { x: x1, y: y0 - 6, "text-anchor": "middle", "font-size": 9.8, fill: "var(--w3-warn)" }, "Linéaire 16x"));
+
+        rows.forEach((r, idx) => {
+          const sp = r.g / base;
+          const eff = (100 * sp / r.t).toFixed(1);
+          const by = y0 + idx * rowH;
+          const w = Math.max(3, Math.min(1.06, sp / 16.0) * (x1 - x0));
+          svgEl.appendChild(mk("text", { x: x0 - 10, y: by + 17, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 10.2, fill: "var(--n-8)" }, r.name));
+          svgEl.appendChild(mk("rect", { x: x0, y: by + 4, width: w, height: 18, rx: 2.5, fill: r.col, "fill-opacity": 0.85 }));
+          svgEl.appendChild(mk("text", { x: x0 + w + 8, y: by + 17, "font-family": "var(--font-mono)", "font-size": 10, fill: "var(--n-9)" }, `${sp.toFixed(2)}x (${r.g.toFixed(1)} GF · Eff. ${eff} %)`));
+        });
+      }
+
+      function renderFooter() {
+        footEl.innerHTML = "";
+        if (state.tab === "curve") {
+          const tp = DATA.topologies[state.topo];
+          const leg = document.createElement("div");
+          leg.className = "w3-legend";
+          tp.curves.forEach(c => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = state.activeSeries[c.id] ? "w3-legend-btn" : "w3-legend-btn is-off";
+            const dot = document.createElement("span");
+            dot.className = "w3-dot";
+            dot.style.background = `var(${c.colorVar})`;
+            btn.appendChild(dot);
+            btn.appendChild(document.createTextNode(c.name));
+            btn.onclick = () => { state.activeSeries[c.id] = !state.activeSeries[c.id]; render(); };
+            leg.appendChild(btn);
+          });
+          footEl.appendChild(leg);
+
+          const ro = document.createElement("div");
+          ro.className = "w3-readout";
+          const sz = DATA.sizes[state.hoverSizeIdx];
+          const h = document.createElement("strong");
+          h.textContent = `${tp.label} · N=${sz} : `;
+          ro.appendChild(h);
+          tp.curves.filter(c => state.activeSeries[c.id]).forEach(c => {
+            const gv = c.vals[state.hoverSizeIdx];
+            const sp = document.createElement("span");
+            sp.textContent = state.unit === "pct"
+              ? `${c.id}=${(100 * gv / tp.peak).toFixed(1)}%`
+              : (state.unit === "speedup" ? `${c.id}=${(gv / DATA.v8_1t[state.hoverSizeIdx]).toFixed(2)}x` : `${c.id}=${gv.toFixed(2)}`);
+            ro.appendChild(sp);
+          });
+          footEl.appendChild(ro);
+        } else if (state.tab === "ci") {
+          const cset = DATA.cis[state.ciIdx];
+          const p = cset.pts[Math.min(state.hoverCiIdx, cset.pts.length - 1)];
+          if (p) {
+            const ro = document.createElement("div");
+            ro.className = "w3-readout";
+            const st = document.createElement("strong");
+            st.textContent = `N=${p.N} : `;
+            ro.appendChild(st);
+            ro.appendChild(document.createTextNode(`${fmtSignedPct(p.g)} (IC 95 % [${fmtSignedPct(p.lo)}, ${fmtSignedPct(p.hi)}] · ${p.verdict})`));
+            footEl.appendChild(ro);
+          }
+          const note = document.createElement("div");
+          note.className = "w3-note";
+          const st = document.createElement("strong");
+          st.textContent = "Analyse appariée : ";
+          note.appendChild(st);
+          note.appendChild(document.createTextNode(cset.note));
+          footEl.appendChild(note);
+        } else if (state.tab === "heatmap") {
+          const hm = DATA.heatmaps[state.hmIdx];
+          if (state.hoverHm) {
+            const ro = document.createElement("div");
+            ro.className = "w3-readout";
+            const st = document.createElement("strong");
+            st.textContent = `${state.hoverHm.r}, ${state.hoverHm.c} : `;
+            ro.appendChild(st);
+            ro.appendChild(document.createTextNode(`${state.hoverHm.v.toFixed(2)} GFLOPS (${state.hoverHm.pct} % du pic)`));
+            footEl.appendChild(ro);
+          }
+          const note = document.createElement("div");
+          note.className = "w3-note";
+          const st = document.createElement("strong");
+          st.textContent = "Cadre ambre = plateau ≥99 %, cadre vert = maximum du tableau : ";
+          note.appendChild(st);
+          note.appendChild(document.createTextNode(hm.note));
+          footEl.appendChild(note);
+        } else {
+          const sz = DATA.sizes[state.scaleSizeIdx];
+          const note = document.createElement("div");
+          note.className = "w3-note";
+          const st = document.createElement("strong");
+          st.textContent = `Référence passage à l’échelle N=${sz} : `;
+          note.appendChild(st);
+          note.appendChild(document.createTextNode(`Le gain et l’efficacité parallèle sont calculés par rapport à v8 1T (${DATA.v8_1t[state.scaleSizeIdx].toFixed(2)} GFLOPS) verrouillé à 2,401 GHz.`));
+          footEl.appendChild(note);
+        }
+      }
+
+      function render() {
+        root.querySelectorAll(".w3-tab").forEach(b => {
+          b.className = b.dataset.tab === state.tab ? "w3-tab is-active" : "w3-tab";
+          b.onclick = () => { state.tab = b.dataset.tab; render(); };
+        });
+        renderSub();
+        if (state.tab === "curve") renderCurve();
+        else if (state.tab === "ci") renderCI();
+        else if (state.tab === "heatmap") renderHeatmap();
+        else renderScaling();
+        renderFooter();
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>

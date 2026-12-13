@@ -27,14 +27,24 @@ const topicPages = fs.existsSync(topicsDir)
   : [];
 
 assert.ok(postPages.length > 0, 'Expected at least one generated post page in docs/posts/');
+for (const expectedPost of [
+  'posts/cpu-gemm.html',
+  'posts/cpu-gemm-en.html',
+  'posts/cpu-gemm-fr.html',
+  'posts/cpu-gemm-modern.html',
+  'posts/cpu-gemm-modern-en.html',
+  'posts/cpu-gemm-modern-fr.html',
+]) {
+  assert.ok(postPages.includes(expectedPost), `Missing expected generated post page ${expectedPost}`);
+}
 assert.equal(topicPages.length, topicIds.length * 3, `Expected ${topicIds.length * 3} topic pages in docs/topics/`);
 assert.ok(fs.existsSync(path.join(docs, 'res', 'cv.pdf')), 'Missing public CV docs/res/cv.pdf');
 assert.ok(fs.existsSync(path.join(docs, 'res', 'cv-en.pdf')), 'Missing English public CV docs/res/cv-en.pdf');
 
 for (const { feed, index, requireEntry } of [
   { feed: 'feed.xml', index: 'index.html', requireEntry: true },
-  { feed: 'feed-en.xml', index: 'en.html', requireEntry: false },
-  { feed: 'feed-fr.xml', index: 'fr.html', requireEntry: false },
+  { feed: 'feed-en.xml', index: 'en.html', requireEntry: true },
+  { feed: 'feed-fr.xml', index: 'fr.html', requireEntry: true },
 ]) {
   const feedPath = path.join(docs, feed);
   assert.ok(fs.existsSync(feedPath), `Missing ${feed}`);
@@ -45,6 +55,24 @@ for (const { feed, index, requireEntry } of [
   }
   const indexHtml = fs.readFileSync(path.join(docs, index), 'utf8');
   assert.equal(xml.includes('<entry>'), indexHtml.includes('class="post-link"'), `${feed}: entry mismatch with ${index}`);
+
+  // Verify <content xml:base="posts/"> resolves all relative links & images cleanly against docs/
+  for (const [, baseAttr, escapedHtml] of xml.matchAll(/<content type="html"(?: xml:base="([^"]*)")?>([\s\S]*?)<\/content>/g)) {
+    assert.equal(baseAttr, 'posts/', `${feed}: expected <content type="html" xml:base="posts/">`);
+    const bodyHtml = escapedHtml
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&#39;', "'")
+      .replaceAll('&amp;', '&');
+    for (const [, rawHref] of bodyHtml.matchAll(/(?:href|src)="([^"]+)"/g)) {
+      if (/^(?:https?:|mailto:|#)/.test(rawHref)) continue;
+      const [file] = rawHref.split('#');
+      const relPath = file.split('?')[0];
+      const target = path.resolve(docs, baseAttr, relPath);
+      assert.ok(fs.existsSync(target), `${feed}: content ref ${rawHref} missing at ${target}`);
+    }
+  }
 }
 
 for (const page of [...rootPages, ...postPages, ...topicPages]) {
@@ -134,6 +162,101 @@ for (const page of [...rootPages, ...postPages, ...topicPages]) {
     );
   }
 
+  if (page === 'posts/cpu-gemm-en.html' || page === 'posts/cpu-gemm-fr.html') {
+    const suffix = page.endsWith('-en.html') ? 'en' : 'fr';
+    const zhHtml = fs.readFileSync(path.join(postsDir, 'cpu-gemm.html'), 'utf8');
+    assert.ok(html.includes(`<html lang="${suffix}">`), `${page}: incorrect html lang`);
+    assert.ok(html.includes('<p class="translation-note">'), `${page}: missing translation-note`);
+    assert.ok(!html.includes('!['), `${page}: contains unrendered Markdown image syntax`);
+    for (const lang of ['zh-CN', 'en', 'fr']) {
+      assert.ok(html.includes(`<link rel="alternate" hreflang="${lang}"`), `${page}: missing alternate hreflang ${lang}`);
+    }
+    const countFigures = (src) => (src.match(/<figure class="article-figure">/g) ?? []).length;
+    const countWidgets = (src) => (src.match(/class="article-widget"/g) ?? []).length;
+    assert.equal(countFigures(html), countFigures(zhHtml), `${page}: figure count mismatch vs cpu-gemm.html`);
+    assert.equal(countWidgets(html), countWidgets(zhHtml), `${page}: widget count mismatch vs cpu-gemm.html`);
+    assert.ok(html.includes('class="wave1-widget"'), `${page}: missing wave1 widget`);
+    assert.ok(html.includes('class="wave2-widget"'), `${page}: missing wave2 widget`);
+    for (const stem of [
+      'data-v2-bs-scalar',
+      'data-v2b-bs-autovec',
+      'data-v5-abba',
+      'data-v6-prefetch',
+      'data-v7-abba',
+      'data-v7-shape-plateau',
+      'data-v8-abba',
+      'data-v8-avx512-plateau',
+      'data-v9-abba',
+      'trend-v0',
+      'trend-v1',
+      'trend-v2b',
+      'trend-v3',
+      'trend-v4',
+      'trend-v8-v9',
+    ]) {
+      const fig = `${stem}-${suffix}.svg`;
+      assert.ok(html.includes(`res/cpu-gemm/${fig}`), `${page}: expected ${fig}`);
+      assert.ok(fs.existsSync(path.join(postsDir, 'res', 'cpu-gemm', fig)), `${page}: missing synced ${fig}`);
+    }
+    for (const widget of [`wave1-comparison-${suffix}.html`, `wave2-single-core-${suffix}.html`]) {
+      assert.ok(fs.existsSync(path.join(postsDir, 'res', 'cpu-gemm', widget)), `${page}: missing synced ${widget}`);
+    }
+  }
+
+  if (page === 'posts/cpu-gemm-modern-en.html' || page === 'posts/cpu-gemm-modern-fr.html') {
+    const suffix = page.endsWith('-en.html') ? 'en' : 'fr';
+    const zhHtml = fs.readFileSync(path.join(postsDir, 'cpu-gemm-modern.html'), 'utf8');
+    assert.ok(html.includes(`<html lang="${suffix}">`), `${page}: incorrect html lang`);
+    assert.ok(html.includes('<p class="translation-note">'), `${page}: missing translation-note`);
+    assert.ok(!html.includes('!['), `${page}: contains unrendered Markdown image syntax`);
+    for (const lang of ['zh-CN', 'en', 'fr']) {
+      assert.ok(html.includes(`<link rel="alternate" hreflang="${lang}"`), `${page}: missing alternate hreflang ${lang}`);
+    }
+    const countFigures = (src) => (src.match(/<figure class="article-figure">/g) ?? []).length;
+    const countWidgets = (src) => (src.match(/class="article-widget"/g) ?? []).length;
+    assert.equal(countFigures(html), countFigures(zhHtml), `${page}: figure count mismatch vs cpu-gemm-modern.html`);
+    assert.equal(countWidgets(html), countWidgets(zhHtml), `${page}: widget count mismatch vs cpu-gemm-modern.html`);
+    for (const stem of [
+      'gemm-mt-ccd-ownership',
+      'gemm-mt-wave-packa-amplification',
+      'gemm-jit-runtime-pipeline',
+      'gemm-ccd-panel16-row-split',
+      'gemm-lockfree-worksteal',
+      'gemm-jitter-timeline-v15-vs-v16',
+      'gemm-splitk-prepack-nt',
+      'gemm-epilogue-fusion-paths',
+      'data-modern-skinny-tail',
+      'data-mt-mc-drift',
+      'data-mt-paired-abba',
+      'trend-modern-v14-v18',
+      'trend-mt-v10-v13',
+    ]) {
+      const fig = `${stem}-${suffix}.svg`;
+      assert.ok(html.includes(`res/cpu-gemm-modern/${fig}`), `${page}: expected ${fig}`);
+      assert.ok(fs.existsSync(path.join(postsDir, 'res', 'cpu-gemm-modern', fig)), `${page}: missing synced ${fig}`);
+    }
+    for (const widget of [`wave3-multicore-static-${suffix}.html`, `wave4-modern-jit-runtime-${suffix}.html`]) {
+      assert.ok(fs.existsSync(path.join(postsDir, 'res', 'cpu-gemm-modern', widget)), `${page}: missing synced ${widget}`);
+    }
+  }
+
+  if (
+    page === 'en.html' ||
+    page === 'fr.html' ||
+    page === 'contact-en.html' ||
+    page === 'contact-fr.html' ||
+    page.endsWith('-en.html') ||
+    page.endsWith('-fr.html')
+  ) {
+    const stripped = html
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<span class="name-sub" lang="zh-CN">石健晔<\/span>/g, '')
+      .replace(/Jianye Shi · 石健晔/g, 'Jianye Shi')
+      .replace(/title="石健晔 · 中文"/g, '')
+      .replace(/<a [^>]*lang="zh-CN"[^>]*>中文<\/a>/g, '');
+    assert.ok(!/[\u4e00-\u9fff]/.test(stripped), `${page}: unexpected CJK characters remaining`);
+  }
+
   if (page.startsWith('contact')) {
     assert.ok(html.includes(`href="mailto:${email}">${email}</a>`));
     assert.ok(html.includes('id="copy-email"') && html.includes(' hidden '));
@@ -167,4 +290,45 @@ for (const mode of ['success', 'denied', 'unavailable']) {
     assert.equal(selected, true);
   }
 }
-console.log('PASS: local links, posts, feeds, CV, cross-page anchors, email, copy success and fallback.');
+
+// Verify localized widget CI verdict color logic matches Chinese baseline 1:1 (guards against substring bugs like "Équivalent".includes("lent"))
+for (const [relDir, stem, prefix] of [
+  ['posts/res/cpu-gemm', 'wave2-single-core', 'w2'],
+  ['posts/res/cpu-gemm-modern', 'wave3-multicore-static', 'w3'],
+  ['posts/res/cpu-gemm-modern', 'wave4-modern-jit-runtime', 'w4'],
+]) {
+  const evalWidgetColors = (suffix) => {
+    const filePath = path.join(docs, '..', relDir, `${stem}${suffix}.html`);
+    const html = fs.readFileSync(filePath, 'utf8');
+    const dataMatch = html.match(/const DATA\s*=\s*(\{.*\});/);
+    const colMatch = html.match(/const col\s*=\s*([^\n;]*(?:verdict|p\.lo)[^\n;]*);/);
+    assert.ok(dataMatch && colMatch, `${stem}${suffix}: missing DATA or col classifier`);
+    const DATA = JSON.parse(dataMatch[1]);
+    const classify = vm.runInNewContext(`(p) => (${colMatch[1]})`);
+    return DATA.cis.map((g) => g.pts.map((p) => ({ id: g.id, N: p.N, col: classify(p) })));
+  };
+  const zhCols = evalWidgetColors('');
+  for (const suffix of ['-en', '-fr']) {
+    const locCols = evalWidgetColors(suffix);
+    assert.equal(locCols.length, zhCols.length, `${stem}${suffix}: CI group count mismatch`);
+    for (let gi = 0; gi < zhCols.length; gi++) {
+      assert.equal(locCols[gi].length, zhCols[gi].length, `${stem}${suffix}: CI point count mismatch in group ${gi}`);
+      for (let pi = 0; pi < zhCols[gi].length; pi++) {
+        assert.equal(
+          locCols[gi][pi].col,
+          zhCols[gi][pi].col,
+          `${stem}${suffix}: color mismatch for ${zhCols[gi][pi].id} N=${zhCols[gi][pi].N} (got ${locCols[gi][pi].col}, expected ${zhCols[gi][pi].col})`,
+        );
+      }
+    }
+  }
+  if (prefix === 'w3') {
+    for (const suffix of ['-en', '-fr']) {
+      const w3Html = fs.readFileSync(path.join(docs, '..', relDir, `${stem}${suffix}.html`), 'utf8');
+      const m = w3Html.match(/const x0 = 152, x1 = (\d+), y0 = 20, rowH = 31;/);
+      assert.ok(m && Number(m[1]) <= 472, `${stem}${suffix}: renderScaling x1 too wide for 680 viewBox`);
+    }
+  }
+}
+
+console.log('PASS: local links, posts, feeds, CV, cross-page anchors, email, widget colors, copy success and fallback.');

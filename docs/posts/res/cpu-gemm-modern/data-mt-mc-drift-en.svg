@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 318" width="760" height="318">
+  <text x="42" y="17" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="11.0" font-weight="600" fill="#3d3b36">16T Dual-CCD Optimal MC Shifts to Fine-Grained Rows (8×32, KC=256)</text>
+  <text x="740" y="17" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" fill="#635f58">5-Size Geomean GFLOPS · 16T 2.401 GHz</text>
+  <line x1="42" y1="28" x2="740" y2="28" stroke="#e2dfd7" stroke-width="1"/>
+  <text x="200" y="46" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="11.3" font-weight="600" fill="#3d3b36">Wave &amp; Re-pack Decay vs MC (Fixed NC=1536)</text>
+  <text x="564" y="46" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="11.3" font-weight="600" fill="#3d3b36">v13 (16T, 8+8) MC × NC Surface &amp; ≥99% Peak Plateau</text>
+  <line x1="368" y1="36" x2="368" y2="306" stroke="#d8d4cb" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="52.0" y1="245.9" x2="344.0" y2="245.9" stroke="#e2dfd7" stroke-width="1"/>
+  <text x="46.0" y="249.7" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10" fill="#635f58">300</text>
+  <line x1="52.0" y1="197.4" x2="344.0" y2="197.4" stroke="#e2dfd7" stroke-width="1"/>
+  <text x="46.0" y="201.2" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10" fill="#635f58">500</text>
+  <line x1="52.0" y1="148.9" x2="344.0" y2="148.9" stroke="#e2dfd7" stroke-width="1"/>
+  <text x="46.0" y="152.7" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10" fill="#635f58">700</text>
+  <line x1="52.0" y1="100.4" x2="344.0" y2="100.4" stroke="#e2dfd7" stroke-width="1"/>
+  <text x="46.0" y="104.2" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10" fill="#635f58">900</text>
+  <line x1="52.0" y1="64.0" x2="344.0" y2="64.0" stroke="#e2dfd7" stroke-width="1"/>
+  <text x="46.0" y="67.8" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10" fill="#635f58">1050</text>
+  <line x1="52.0" y1="64.0" x2="52.0" y2="258.0" stroke="#e2dfd7" stroke-width="0.7" stroke-opacity="0.7"/>
+  <text x="52.0" y="274.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10" fill="#635f58">16</text>
+  <line x1="100.7" y1="64.0" x2="100.7" y2="258.0" stroke="#e2dfd7" stroke-width="0.7" stroke-opacity="0.7"/>
+  <text x="100.7" y="274.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10" fill="#635f58">32</text>
+  <line x1="149.3" y1="64.0" x2="149.3" y2="258.0" stroke="#e2dfd7" stroke-width="0.7" stroke-opacity="0.7"/>
+  <text x="149.3" y="274.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10" fill="#635f58">48</text>
+  <line x1="198.0" y1="64.0" x2="198.0" y2="258.0" stroke="#e2dfd7" stroke-width="0.7" stroke-opacity="0.7"/>
+  <text x="198.0" y="274.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10" fill="#635f58">64</text>
+  <line x1="246.7" y1="64.0" x2="246.7" y2="258.0" stroke="#e2dfd7" stroke-width="0.7" stroke-opacity="0.7"/>
+  <text x="246.7" y="274.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10" fill="#635f58">96</text>
+  <line x1="295.3" y1="64.0" x2="295.3" y2="258.0" stroke="#e2dfd7" stroke-width="0.7" stroke-opacity="0.7"/>
+  <text x="295.3" y="274.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10" fill="#635f58">128</text>
+  <line x1="344.0" y1="64.0" x2="344.0" y2="258.0" stroke="#e2dfd7" stroke-width="0.7" stroke-opacity="0.7"/>
+  <text x="344.0" y="274.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10" fill="#635f58">192</text>
+  <text x="198.0" y="291.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" font-size="10" fill="#635f58">Row Macro-Block Height MC (1T v8 opt: MC=128)</text>
+  <polyline points="52.0,75.4 100.7,76.2 149.3,91.3 198.0,79.7 246.7,105.6 295.3,88.4 344.0,122.6" fill="none" stroke="#2b7a57" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="52.0" cy="75.4" r="3.1" fill="#2b7a57"/>
+  <circle cx="100.7" cy="76.2" r="3.1" fill="#2b7a57"/>
+  <circle cx="149.3" cy="91.3" r="3.1" fill="#2b7a57"/>
+  <circle cx="198.0" cy="79.7" r="3.1" fill="#2b7a57"/>
+  <circle cx="246.7" cy="105.6" r="3.1" fill="#2b7a57"/>
+  <circle cx="295.3" cy="88.4" r="3.1" fill="#2b7a57"/>
+  <circle cx="344.0" cy="122.6" r="3.1" fill="#2b7a57"/>
+  <polyline points="52.0,105.3 100.7,107.5 149.3,118.3 198.0,111.3 246.7,128.1 295.3,118.9 344.0,140.7" fill="none" stroke="#3b6e8c" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4 2.5"/>
+  <circle cx="52.0" cy="105.3" r="3.1" fill="#3b6e8c"/>
+  <circle cx="100.7" cy="107.5" r="3.1" fill="#3b6e8c"/>
+  <circle cx="149.3" cy="118.3" r="3.1" fill="#3b6e8c"/>
+  <circle cx="198.0" cy="111.3" r="3.1" fill="#3b6e8c"/>
+  <circle cx="246.7" cy="128.1" r="3.1" fill="#3b6e8c"/>
+  <circle cx="295.3" cy="118.9" r="3.1" fill="#3b6e8c"/>
+  <circle cx="344.0" cy="140.7" r="3.1" fill="#3b6e8c"/>
+  <polyline points="52.0,92.3 100.7,118.4 149.3,159.1 198.0,162.5 246.7,201.1 295.3,217.2 344.0,239.6" fill="none" stroke="#c4682b" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="52.0" cy="92.3" r="3.1" fill="#c4682b"/>
+  <circle cx="100.7" cy="118.4" r="3.1" fill="#c4682b"/>
+  <circle cx="149.3" cy="159.1" r="3.1" fill="#c4682b"/>
+  <circle cx="198.0" cy="162.5" r="3.1" fill="#c4682b"/>
+  <circle cx="246.7" cy="201.1" r="3.1" fill="#c4682b"/>
+  <circle cx="295.3" cy="217.2" r="3.1" fill="#c4682b"/>
+  <circle cx="344.0" cy="239.6" r="3.1" fill="#c4682b"/>
+  <text x="56.0" y="68.4" font-family="ui-monospace, monospace" font-size="9.6" font-weight="700" fill="#2b7a57">1002.8</text>
+  <text x="295.3" y="231.2" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.4" font-weight="600" fill="#c4682b">MC=128: 418</text>
+  <line x1="62" y1="212" x2="78" y2="212" stroke="#2b7a57" stroke-width="2.2"/>
+  <text x="83" y="215.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="9.8" fill="#3d3b36">v13 Dual-CCD 2D</text>
+  <line x1="62" y1="226" x2="78" y2="226" stroke="#3b6e8c" stroke-width="2.2" stroke-dasharray="4 2.5"/>
+  <text x="83" y="229.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="9.8" fill="#3d3b36">v12 Global Shared 2D</text>
+  <line x1="62" y1="240" x2="78" y2="240" stroke="#c4682b" stroke-width="2.2"/>
+  <text x="83" y="243.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="9.8" fill="#3d3b36">v10 1D ic Private B</text>
+  <text x="457.0" y="274.0" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.8" fill="#635f58">256</text>
+  <text x="507.0" y="274.0" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.8" fill="#635f58">384</text>
+  <text x="557.0" y="274.0" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.8" fill="#635f58">512</text>
+  <text x="607.0" y="274.0" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.8" fill="#635f58">768</text>
+  <text x="657.0" y="274.0" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.8" fill="#635f58">1024</text>
+  <text x="707.0" y="274.0" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.8" fill="#635f58">1536</text>
+  <text x="582.0" y="291.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="9.4" fill="#635f58">Col Width NC (Amber ≥99% peak, Green opt 16×1536)</text>
+  <text x="425.0" y="79.5" text-anchor="end" font-family="ui-monospace, monospace" font-size="9.8" fill="#635f58">MC=16</text>
+  <rect x="433.0" y="63.0" width="48.0" height="26.0" rx="2" fill="#7aba9e" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="457.0" y="79.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">978.2</text>
+  <rect x="483.0" y="63.0" width="48.0" height="26.0" rx="2" fill="#72b597" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="507.0" y="79.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">984.3</text>
+  <rect x="533.0" y="63.0" width="48.0" height="26.0" rx="2" fill="#62ac8b" stroke="#a86820" stroke-width="1.25"/>
+  <text x="557.0" y="79.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">995.8</text>
+  <rect x="583.0" y="63.0" width="48.0" height="26.0" rx="2" fill="#5eaa88" stroke="#a86820" stroke-width="1.25"/>
+  <text x="607.0" y="79.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">998.1</text>
+  <rect x="633.0" y="63.0" width="48.0" height="26.0" rx="2" fill="#5da987" stroke="#a86820" stroke-width="1.25"/>
+  <text x="657.0" y="79.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">999.2</text>
+  <rect x="683.0" y="63.0" width="48.0" height="26.0" rx="2" fill="#58a683" stroke="#2b7a57" stroke-width="2.1"/>
+  <text x="707.0" y="79.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="700" fill="#1f2421">1002.8</text>
+  <text x="425.0" y="107.5" text-anchor="end" font-family="ui-monospace, monospace" font-size="9.8" fill="#635f58">MC=32</text>
+  <rect x="433.0" y="91.0" width="48.0" height="26.0" rx="2" fill="#86c2a7" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="457.0" y="107.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">969.5</text>
+  <rect x="483.0" y="91.0" width="48.0" height="26.0" rx="2" fill="#79ba9d" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="507.0" y="107.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">978.9</text>
+  <rect x="533.0" y="91.0" width="48.0" height="26.0" rx="2" fill="#69b090" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="557.0" y="107.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">990.6</text>
+  <rect x="583.0" y="91.0" width="48.0" height="26.0" rx="2" fill="#67af8f" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="607.0" y="107.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">991.6</text>
+  <rect x="633.0" y="91.0" width="48.0" height="26.0" rx="2" fill="#61ab8a" stroke="#a86820" stroke-width="1.25"/>
+  <text x="657.0" y="107.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">996.3</text>
+  <rect x="683.0" y="91.0" width="48.0" height="26.0" rx="2" fill="#5ca986" stroke="#a86820" stroke-width="1.25"/>
+  <text x="707.0" y="107.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">999.6</text>
+  <text x="425.0" y="135.5" text-anchor="end" font-family="ui-monospace, monospace" font-size="9.8" fill="#635f58">MC=48</text>
+  <rect x="433.0" y="119.0" width="48.0" height="26.0" rx="2" fill="#bdddd7" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="457.0" y="135.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">906.8</text>
+  <rect x="483.0" y="119.0" width="48.0" height="26.0" rx="2" fill="#b9dcd3" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="507.0" y="135.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">913.5</text>
+  <rect x="533.0" y="119.0" width="48.0" height="26.0" rx="2" fill="#b0d9ca" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="557.0" y="135.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">929.6</text>
+  <rect x="583.0" y="119.0" width="48.0" height="26.0" rx="2" fill="#b0d9ca" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="607.0" y="135.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">931.0</text>
+  <rect x="633.0" y="119.0" width="48.0" height="26.0" rx="2" fill="#aed8c8" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="657.0" y="135.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">934.4</text>
+  <rect x="683.0" y="119.0" width="48.0" height="26.0" rx="2" fill="#acd7c6" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="707.0" y="135.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">937.6</text>
+  <text x="425.0" y="163.5" text-anchor="end" font-family="ui-monospace, monospace" font-size="9.8" fill="#635f58">MC=64</text>
+  <rect x="433.0" y="147.0" width="48.0" height="26.0" rx="2" fill="#95cbb3" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="457.0" y="163.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">958.7</text>
+  <rect x="483.0" y="147.0" width="48.0" height="26.0" rx="2" fill="#8dc6ac" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="507.0" y="163.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">964.8</text>
+  <rect x="533.0" y="147.0" width="48.0" height="26.0" rx="2" fill="#7abb9e" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="557.0" y="163.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">977.9</text>
+  <rect x="583.0" y="147.0" width="48.0" height="26.0" rx="2" fill="#79ba9d" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="607.0" y="163.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">979.2</text>
+  <rect x="633.0" y="147.0" width="48.0" height="26.0" rx="2" fill="#75b89a" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="657.0" y="163.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">981.5</text>
+  <rect x="683.0" y="147.0" width="48.0" height="26.0" rx="2" fill="#70b496" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="707.0" y="163.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">985.3</text>
+  <text x="425.0" y="191.5" text-anchor="end" font-family="ui-monospace, monospace" font-size="9.8" fill="#635f58">MC=96</text>
+  <rect x="433.0" y="175.0" width="48.0" height="26.0" rx="2" fill="#dae6eb" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="457.0" y="191.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">843.2</text>
+  <rect x="483.0" y="175.0" width="48.0" height="26.0" rx="2" fill="#dae6eb" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="507.0" y="191.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">843.6</text>
+  <rect x="533.0" y="175.0" width="48.0" height="26.0" rx="2" fill="#d1e4eb" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="557.0" y="191.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">868.7</text>
+  <rect x="583.0" y="175.0" width="48.0" height="26.0" rx="2" fill="#d0e4ea" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="607.0" y="191.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">870.8</text>
+  <rect x="633.0" y="175.0" width="48.0" height="26.0" rx="2" fill="#cfe3e9" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="657.0" y="191.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">872.5</text>
+  <rect x="683.0" y="175.0" width="48.0" height="26.0" rx="2" fill="#cce2e6" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="707.0" y="191.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">878.6</text>
+  <text x="425.0" y="219.5" text-anchor="end" font-family="ui-monospace, monospace" font-size="9.8" fill="#635f58">MC=128</text>
+  <rect x="433.0" y="203.0" width="48.0" height="26.0" rx="2" fill="#b5dacf" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="457.0" y="219.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">920.6</text>
+  <rect x="483.0" y="203.0" width="48.0" height="26.0" rx="2" fill="#b1d9cb" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="507.0" y="219.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">927.7</text>
+  <rect x="533.0" y="203.0" width="48.0" height="26.0" rx="2" fill="#aad7c4" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="557.0" y="219.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">940.8</text>
+  <rect x="583.0" y="203.0" width="48.0" height="26.0" rx="2" fill="#a9d6c3" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="607.0" y="219.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">942.7</text>
+  <rect x="633.0" y="203.0" width="48.0" height="26.0" rx="2" fill="#a7d5c1" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="657.0" y="219.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">945.5</text>
+  <rect x="683.0" y="203.0" width="48.0" height="26.0" rx="2" fill="#a2d2bd" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="707.0" y="219.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">949.6</text>
+  <text x="425.0" y="247.5" text-anchor="end" font-family="ui-monospace, monospace" font-size="9.8" fill="#635f58">MC=192</text>
+  <rect x="433.0" y="231.0" width="48.0" height="26.0" rx="2" fill="#f0ebe0" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="457.0" y="247.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">771.1</text>
+  <rect x="483.0" y="231.0" width="48.0" height="26.0" rx="2" fill="#efebe1" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="507.0" y="247.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">775.4</text>
+  <rect x="533.0" y="231.0" width="48.0" height="26.0" rx="2" fill="#e8e9e4" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="557.0" y="247.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">798.6</text>
+  <rect x="583.0" y="231.0" width="48.0" height="26.0" rx="2" fill="#e7e9e4" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="607.0" y="247.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">800.6</text>
+  <rect x="633.0" y="231.0" width="48.0" height="26.0" rx="2" fill="#e6e9e5" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="657.0" y="247.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">804.8</text>
+  <rect x="683.0" y="231.0" width="48.0" height="26.0" rx="2" fill="#e5e9e6" stroke="#ffffff" stroke-width="1.0"/>
+  <text x="707.0" y="247.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.3" font-weight="500" fill="#1f2421">808.2</text>
+</svg>

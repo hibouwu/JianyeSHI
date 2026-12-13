@@ -16,7 +16,7 @@
     <id>https://hibouwu.github.io/JianyeSHI/posts/cpu-gemm-modern.html</id>
     <updated>2026-12-09T00:00:00Z</updated>
     <summary>将分块参数的形式化建模扩展至多核波次、重复打包放大与双 CCD 缓存域分解（v10–v13，16 核 2.401 GHz 锁频达 1122.47 GFLOPS），进而用零外部依赖的纯 C11 实现硬件探测、解析求解微校准与 W^X VEX/EVEX 运行时 JIT（v14–v15），并推进至去每步双屏障的双槽位动态工作窃取（单核受扰时 p99 尾延迟降低 44.5%–46.1%，缩减 1.80–1.86 倍）、瘦长矩阵 BRGEMM + Split-K / Column-SUP（在线推理较 OpenBLAS Zen 提速 1.80–6.90 倍）、算子后处理融合与权重预打包（v16–v18，方阵达 1178.81 GFLOPS 占峰值 95.9%，预打包瘦矩阵达 8.04 倍）。</summary>
-    <content type="html">&lt;h2&gt;导言&lt;/h2&gt;
+    <content type="html" xml:base="posts/">&lt;h2&gt;导言&lt;/h2&gt;
 
 &lt;p&gt;在&lt;a href=&quot;cpu-gemm.html&quot;&gt;上篇（单核访存演进与微架构解析建模）&lt;/a&gt;收尾时，我们把单颗 Zen 4 物理核在 &lt;code&gt;2.401 GHz&lt;/code&gt; 锁频下的单精度矩阵乘（SGEMM）推进至 &lt;code&gt;73.28 GFLOPS&lt;/code&gt;（单核理论峰值 &lt;code&gt;76.83 GFLOPS&lt;/code&gt; 的 &lt;code&gt;95.4%&lt;/code&gt;），同时也触及了离线宏编译的三道边界：&lt;/p&gt;
 
@@ -2022,7 +2022,7 @@ sudo ./scripts/restore_env.sh&lt;/code&gt;&lt;/pre&gt;
     <id>https://hibouwu.github.io/JianyeSHI/posts/cpu-gemm.html</id>
     <updated>2026-12-08T00:00:00Z</updated>
     <summary>在 AMD Zen 4 单核（2.401 GHz 锁频）上从纯标量三重循环起步，经过循环换序、缓存分块、寄存器外积与 GotoBLAS 微面板打包提升至 61.31 GFLOPS；再根据访存量与微架构约束推导微内核形状和三维分块参数的候选范围，通过配对实验依次测试循环展开、软件预取、双列微内核、双拍 AVX-512 与手写汇编，达到单核理论峰值的 95%。</summary>
-    <content type="html">&lt;h2&gt;导言&lt;/h2&gt;
+    <content type="html" xml:base="posts/">&lt;h2&gt;导言&lt;/h2&gt;
 
 &lt;p&gt;矩阵乘法是线性代数里最基础的运算之一。推荐系统降维、大语言模型的 Attention 与 MLP 算子、流体与量子化学数值模拟等场景，底层计算都依赖稠密矩阵乘法；不少数值优化问题最后也会落到求解线性系统或最小二乘。从几何上看，矩阵乘向量对应线性变换，矩阵相乘对应线性变换的复合。&lt;/p&gt;
 

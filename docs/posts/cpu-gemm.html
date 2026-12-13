@@ -11,7 +11,7 @@
   <link rel="icon" href="../favicon.ico?v=20260812" sizes="any">
   <link rel="icon" type="image/png" href="../favicon.png?v=20260812" sizes="512x512">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=20260812">
-  <link rel="stylesheet" href="../minimal.css?v=20261210-details">
+  <link rel="stylesheet" href="../minimal.css?v=20261213-nested-lists">
   <script defer src="../analytics.js"></script>
   <link rel="alternate" type="application/atom+xml" title="石健晔 · 中文" href="../feed.xml">
   <link rel="alternate" type="application/atom+xml" title="Jianye Shi · English" href="../feed-en.xml">
@@ -413,13 +413,15 @@
 
 <h2>步骤 4：GotoBLAS 五层循环与微面板打包 v4（avx2_gotoblas_pack）</h2>
 
-<p>在 <code>v3</code>（<code>BS=256</code>）里，三块活动子矩阵共 <code>768 KiB</code>，<code>1 MiB</code> 私有 L2 的实测命中率已达 <code>99.5%</code>。数据其实已经在 L2 里了，慢在原矩阵的二维行主序排布与 <code>8×8</code> 微内核沿求和维 <code>p</code> 的取数顺序不一致。GotoBLAS [1] 与 BLIS [2] 的做法是在进入微内核前，先把当前活动子块按 <code>p</code> 步的消费顺序打包（packing）进 <code>64 B</code> 对齐的一维连续缓冲区：<code>pack_a</code> 做 <code>8 × depth</code> 局部转置（<code>P_A[p * 8 + r] = A_r(r, p)</code>），使同一步广播的 8 行元素连续排列为 <code>32 B</code>；<code>pack_b</code> 抽出每行需要的 8 列连续排列为 <code>32 B</code>（<code>P_B[p * 8 + j] = B_r(p, j)</code>），遇到不足 8 行或 8 列的边缘一并填充 <code>0.0f</code>。</p>
+<p>在 <code>v3</code>（<code>BS=256</code>）里，三块活动子矩阵加起来只有 <code>768 KiB</code>，<code>1 MiB</code> 私有 L2 的实测命中率已达 <code>99.5%</code>。数据其实就在 L2 里，慢就慢在它们在原矩阵里分布得太散：<code>8×8</code> 微内核每往前推进一步 <code>p</code>，需要读取 <code>A</code> 当前列的 8 个数和 <code>B</code> 当前行的 8 个数；但在行主序原矩阵里，上下相邻两行之间隔着整整 <code>N</code> 个元素（<code>N=1024</code> 时一步就跨过 <code>4 KiB</code>，刚好一整张内存页），微内核每走一步都在跨行、跨页跳着取数。</p>
 
-<p>原矩阵里已经有这些数，多复制一遍反而更快，靠的是 <span class="math-inline">\(O(N^2)\)</span> 搬运与 <span class="math-inline">\(O(N^3)\)</span> 微内核读取之间的复用摊销：在 <code>v4</code> 选定参数（<code>NC=2048</code>）下，只要 <span class="math-inline">\(N \le 2048\)</span>，整张 <code>A</code> 和 <code>B</code> 的每个元素全程只需打包写入 <code>1</code> 次，随后在和对侧 <span class="math-inline">\(N / 8\)</span> 个微块配对相乘时会被微内核以 <code>+32 B</code> 连续流顺序读取 <span class="math-inline">\(N / 8\)</span> 次（打包写入量 : 微内核读取量 : 浮点运算数 <span class="math-inline">\(= 1 : N/8 : N\)</span>）。以 <code>N=1024</code> 为例，每条微面板打包 <code>1</code> 次、顺序复用 <code>128</code> 次，拷贝写入量仅占微内核读取量的 <code>0.78%</code>（核内缓存搬运耗时约 <code>0.5 ms</code>，却省去了后面 128 遍的跨页 TLB 未命中与缓存冲突停顿，单次总耗时从 <code>55.4 ms</code> 降到 <code>35.6 ms</code>）。反之在 <code>N=64</code> 这类极小矩阵上，三张矩阵共 <code>48 KiB</code>（<code>12</code> 张页）本就没有跨页与同组冲突，且每个元素只复用 <code>8</code> 次，多出的打包拷贝反而会使吞吐下降约两成。</p>
+<p>GotoBLAS [1] 与 BLIS [2] 的解决办法是<strong>打包（packing）</strong>：在进入微内核前，按微内核每一步 <code>p</code> 的取数顺序，把当前子块提前重排进两块 <code>64 B</code> 对齐的一维连续微面板（下文记作 <code>P_A</code>、<code>P_B</code>）——<code>pack_a</code> 把同一步要广播的 8 行 <code>A</code> 元素抽出并排成连续 <code>32 B</code>，<code>pack_b</code> 把同一步要加载的 8 列 <code>B</code> 元素抽出紧挨着往后排成 <code>32 B</code>，遇到矩阵边缘不足 8 行或 8 列处一并补 <code>0.0f</code>。排好之后，微内核内既不需要跨 <code>N</code> 寻址，也不必为边缘残块退回标量循环，两个指针每步只需顺着连续内存后移 8 个 <code>float</code>（<code>+32 B</code>）。</p>
+
+<p>原矩阵里已经有这些数，多复制一遍为什么反而更快？账在于<strong>“复制 1 遍，顺序连读上百遍”</strong>。以 <code>N=1024</code> 为例（在 <code>v4</code> 选定的 <code>NC=2048</code> 下，整张 <code>A</code>、<code>B</code> 全程各只打包 1 次）：<code>B</code> 的某 8 列排成连续微面板后，并不是只与 <code>A</code> 的某 8 行相乘一次就丢弃，而是要与 <code>A</code> 从上到下的 <span class="math-inline">\(1024 / 8 = 128\)</span> 组行块依次配对相乘（<code>A</code> 的每条微面板也同样要与 <code>B</code> 的 128 组列块配对）。也就是说，跨页离散读取的代价只在打包时付出 <code>1</code> 次，换来微内核在连续内存上顺序读取 <code>128</code> 遍——拷贝写入量还不到微内核读取量的 <code>0.8%</code>（实测核内打包搬运仅耗时约 <code>0.5 ms</code>，却省去了后面 128 遍的跨页页表未命中与缓存组冲突，单次总耗时从 <code>55.4 ms</code> 降到 <code>35.6 ms</code>）。反过来，在 <code>N=64</code> 这类极小矩阵上，三张矩阵共 <code>48 KiB</code>（<code>12</code> 张页），本就没有跨页与同组冲突，排好后每个元素也只复用 <code>8</code> 次，多出的打包拷贝反而会使吞吐下降约两成。</p>
 
 <figure class="article-figure">
-  <img src="res/cpu-gemm/blis-5loop-mmbp-official.png" alt="GotoBLAS 与 BLIS 五层循环及微面板锯齿打包经典原图（图源：Field G. Van Zee，BLIS 官方架构图 mmbp_algorithm_color，源自 Goto &amp; van de Geijn 2008 与 Van Zee &amp; van de Geijn 2015）：由外向内 5th..1st loop 依次对应本文代码的 `jc → pc → ic → jr → ir`；`Pack B_p → B̃_p` 装入 L3（对应 `pack_b` 写入工作区 `b` / $B_c$），`Pack A_i → Ã_i` 装入 L2（对应 `pack_a` 写入工作区 `a` / $A_c$），锯齿箭头表示微面板内按求和维步优先连续排布，内层每次从宏块 $\tilde{B}_p = B_c$ 中取出单条 $k_c \times n_r$ 微面板 $B_r$ 流经 L1d 与寄存器累加器完成外积更新；注：原图按传统列主序示意纵向向量与横向标量，本文行主序 C 实现对偶地沿列宽 $n_r$ 向量化加载 $B_r$ 并逐行广播 $A_r$" loading="lazy">
-  <figcaption>GotoBLAS 与 BLIS 五层循环及微面板锯齿打包经典原图（图源：Field G. Van Zee，BLIS 官方架构图 mmbp_algorithm_color，源自 Goto &amp; van de Geijn 2008 与 Van Zee &amp; van de Geijn 2015）：由外向内 5th..1st loop 依次对应本文代码的 <code>jc → pc → ic → jr → ir</code>；<code>Pack B_p → B̃_p</code> 装入 L3（对应 <code>pack_b</code> 写入工作区 <code>b</code> / <span class="math-inline">\(B_c\)</span>），<code>Pack A_i → Ã_i</code> 装入 L2（对应 <code>pack_a</code> 写入工作区 <code>a</code> / <span class="math-inline">\(A_c\)</span>），锯齿箭头表示微面板内按求和维步优先连续排布，内层每次从宏块 <span class="math-inline">\(\tilde{B}_p = B_c\)</span> 中取出单条 <span class="math-inline">\(k_c \times n_r\)</span> 微面板 <span class="math-inline">\(B_r\)</span> 流经 L1d 与寄存器累加器完成外积更新；注：原图按传统列主序示意纵向向量与横向标量，本文行主序 C 实现对偶地沿列宽 <span class="math-inline">\(n_r\)</span> 向量化加载 <span class="math-inline">\(B_r\)</span> 并逐行广播 <span class="math-inline">\(A_r\)</span></figcaption>
+  <img src="res/cpu-gemm/blis-5loop-mmbp-official.png" alt="GotoBLAS / BLIS 五层循环与微面板打包结构（图源：Van Zee &amp; van de Geijn, 2015）" loading="lazy">
+  <figcaption>GotoBLAS / BLIS 五层循环与微面板打包结构（图源：Van Zee &amp; van de Geijn, 2015）</figcaption>
 </figure>
 
 <details class="article-details">
@@ -445,8 +447,8 @@
 </ul>
 
 <figure class="article-figure">
-  <img src="res/cpu-gemm/gemm-v4-gotoblas.svg" alt="本文行主序 v4 代码的工作区与边缘裁剪实现映射：上层 `jc → pc → ic` 切出 $A_c$ 与 $B_c$，中层写入持久化工作区 `a`（L2）与 `b`（L3）并顺序流过 L1d，下层以 64 B 对齐的连续流 `P_A`、`P_B` 送入 8×8 微内核并对尾块通过栈上 `edge` 裁剪写回" loading="lazy">
-  <figcaption>本文行主序 v4 代码的工作区与边缘裁剪实现映射：上层 <code>jc → pc → ic</code> 切出 <span class="math-inline">\(A_c\)</span> 与 <span class="math-inline">\(B_c\)</span>，中层写入持久化工作区 <code>a</code>（L2）与 <code>b</code>（L3）并顺序流过 L1d，下层以 64 B 对齐的连续流 <code>P_A</code>、<code>P_B</code> 送入 8×8 微内核并对尾块通过栈上 <code>edge</code> 裁剪写回</figcaption>
+  <img src="res/cpu-gemm/gemm-v4-gotoblas.svg" alt="行主序 v4 的持久化工作区缓存驻留与栈缓冲 edge 尾块裁剪路径" loading="lazy">
+  <figcaption>行主序 v4 的持久化工作区缓存驻留与栈缓冲 edge 尾块裁剪路径</figcaption>
 </figure>
 
 <ul>
@@ -457,7 +459,7 @@
 
 <p>打包虽快，却不能在函数入口一次性把整张 <code>A</code>、<code>B</code> 全复制好：那样额外内存会随 <span class="math-inline">\(O(N^2)\)</span> 膨胀，而且写到矩阵末尾时，开头排好的微面板早已被驱逐出各级缓存落回主存，等微内核开始计算时还得从主存重读一遍。因此必须切块按需打包，让数据刚写进某级缓存，就立即在该级缓存里完成全部复用 [1, 2, 3]。</p>
 
-<p>对照本节开篇的 BLIS 五层循环原图，由内向外按缓存层级推进，就形成了代码中的两块持久化工作区（记为指针 <code>a</code>、<code>b</code>，由线程局部存储按高水位扩容复用，省去重复 <code>malloc/free</code>）与五层循环：</p>
+<p>对照本节开篇的 BLIS 五层循环原图（原图按列主序绘制，本文行主序 C 实现对偶地沿列宽向量化加载 <span class="math-inline">\(B_r\)</span> 并逐行广播 <span class="math-inline">\(A_r\)</span>），由内向外按缓存层级推进，就形成了代码中的两块持久化工作区（记为指针 <code>a</code>、<code>b</code>，由线程局部存储按高水位扩容复用，省去重复 <code>malloc/free</code>）与五层循环：</p>
 
 <ul>
 <li><strong>内两层宏内核（<code>jr → ir</code>）</strong>：内层 <code>ir</code>（步长 <code>MR=8</code>）固定当前一条右微面板 <span class="math-inline">\(B_r\)</span> 在近端缓存复用，依次扫过左宏块 <span class="math-inline">\(A_c\)</span> 的各条微面板 <span class="math-inline">\(A_r\)</span>；外层 <code>jr</code>（步长 <code>NR=8</code>）限制整块 <span class="math-inline">\(A_c\)</span>（<span class="math-inline">\(\text{MC} \times \text{KC}\)</span>，即 <code>packed_A</code>）常驻 <code>1 MiB</code> 私有 L2 反复重读，每轮只从 <code>32 MiB</code> L3 流式拉取右宏块 <span class="math-inline">\(B_c\)</span>（<code>packed_B</code>）的一条 <span class="math-inline">\(B_r\)</span>（若颠倒为 <code>ir</code> 在外、<code>jr</code> 在内，每轮扫过更大的 <span class="math-inline">\(B_c\)</span> 都会冲刷私有 L2）。</li>
@@ -1370,50 +1372,28 @@
 
 <p>以下是全部 10 个测试规模的实测吞吐汇总（单位：GFLOPS，取跨进程中位数）：</p>
 
-<table>
-<thead><tr><th>版本</th><th>N=64</th><th>N=128</th><th>N=256</th><th>N=511</th><th>N=512</th><th>N=513</th><th>N=1023</th><th>N=1024</th><th>N=1025</th><th>N=2048</th></tr></thead>
-<tbody>
-<tr><td><code>v0</code></td><td>2.63</td><td>2.10</td><td>1.60</td><td>1.67</td><td>0.60</td><td>1.66</td><td>1.24</td><td>0.25</td><td>1.24</td><td>0.20</td></tr>
-<tr><td><code>v1</code></td><td>4.43</td><td>4.51</td><td>4.53</td><td>4.39</td><td>4.41</td><td>4.41</td><td>4.38</td><td>4.40</td><td>4.38</td><td>4.39</td></tr>
-<tr><td><code>v2</code></td><td>4.43</td><td>4.51</td><td>4.54</td><td>4.37</td><td>4.52</td><td>4.43</td><td>4.44</td><td>4.49</td><td>4.45</td><td>4.47</td></tr>
-<tr><td><code>v2b</code></td><td>28.16</td><td>32.87</td><td>36.51</td><td>21.86</td><td>32.75</td><td>20.23</td><td>20.40</td><td>30.60</td><td>19.56</td><td>30.12</td></tr>
-<tr><td><code>v3</code></td><td>60.17</td><td>61.39</td><td>58.62</td><td>26.18</td><td>51.53</td><td>40.12</td><td>24.08</td><td>38.74</td><td>33.21</td><td>38.46</td></tr>
-<tr><td><code>v4</code></td><td>48.35</td><td>55.19</td><td>59.81</td><td>60.70</td><td>60.77</td><td>58.54</td><td>60.95</td><td>60.25</td><td>60.02</td><td>61.31</td></tr>
-<tr><td><code>openblas_avx2</code></td><td>49.46</td><td>59.00</td><td>66.31</td><td>66.95</td><td>69.97</td><td>68.43</td><td>70.03</td><td>72.09</td><td>70.74</td><td>72.84</td></tr>
-<tr><td><code>openblas</code></td><td>73.30</td><td>64.45</td><td>67.45</td><td>65.81</td><td>68.61</td><td>67.02</td><td>66.88</td><td>68.97</td><td>67.38</td><td>69.74</td></tr>
-</tbody>
-</table>
+<figure class="article-figure">
+  <img src="res/cpu-gemm/data-wave1-throughput.svg" alt="单核 2.401 GHz 下 v0 至 v4 与两条单线程 OpenBLAS 在全部 10 个规模上的吞吐曲线" loading="lazy">
+  <figcaption>单核 2.401 GHz 下 v0 至 v4 与两条单线程 OpenBLAS 在全部 10 个规模上的吞吐曲线</figcaption>
+</figure>
 
-<p>注：表中版本与配置分别为 <code>v0 naive</code>、<code>v1 ikj_scalar</code>、<code>v2/v2b/v3 (BS=256)</code>、<code>v4 (8×8, MC=128, NC=2048, KC=768)</code>，以及单线程 <code>openblas_avx2</code>（<code>Zen</code> AVX2 内核）和 <code>openblas</code>（<code>Cooperlake</code> AVX-512 内核）。<code>openblas_avx2</code> 来自与 <code>v4</code>、<code>openblas</code> 同进程交错的补充测量，同尺寸复现偏差不超过 <code>1.4%</code>。</p>
+<p>注：图中版本与配置分别为 <code>v0 naive</code>、<code>v1 ikj_scalar</code>、<code>v2/v2b/v3 (BS=256)</code>、<code>v4 (8×8, MC=128, NC=2048, KC=768)</code>，以及单线程 <code>openblas_avx2</code>（<code>Zen</code> AVX2 内核）和 <code>openblas</code>（<code>Cooperlake</code> AVX-512 内核）。<code>openblas_avx2</code> 来自与 <code>v4</code>、<code>openblas</code> 同进程交错的补充测量，同尺寸复现偏差不超过 <code>1.4%</code>。</p>
 
 <p>各版本在 <code>N=1024</code>（括号内为 <code>N=1023</code>）上的主要微架构计数器如下：</p>
 
-<table>
-<thead><tr><th>版本</th><th>IPC</th><th>有效 FLOP/cycle</th><th>L1d 需求未命中率</th><th>L1 DTLB 未命中/千周期</th><th>加载队列满</th><th>FP 寄存器堆满</th></tr></thead>
-<tbody>
-<tr><td><code>v0</code></td><td>0.36 (1.84)</td><td>0.10 (0.52)</td><td>50.0% (30.7%)</td><td>55.0 (278)</td><td>29.2% (1.71%)</td><td>71.5% (72.2%)</td></tr>
-<tr><td><code>v1</code></td><td>5.58 (5.55)</td><td>1.83 (1.82)</td><td>2.34% (2.25%)</td><td>0.93 (0.93)</td><td>10.9% (11.9%)</td><td>0.02% (0.02%)</td></tr>
-<tr><td><code>v2</code></td><td>5.70 (5.64)</td><td>1.86 (1.84)</td><td>3.14% (3.29%)</td><td>3.75 (3.72)</td><td>20.0% (17.5%)</td><td>0.02% (0.02%)</td></tr>
-<tr><td><code>v2b</code></td><td>3.18 (2.27)</td><td>12.7 (8.67)</td><td>31.2% (31.3%)</td><td>25.6 (17.5)</td><td>40.7% (57.1%)</td><td>0.02% (0.03%)</td></tr>
-<tr><td><code>v3</code></td><td>3.31 (2.47)</td><td>15.9 (9.99)</td><td>10.3% (19.1%)</td><td>136 (155)</td><td>2.71% (2.39%)</td><td>42.9% (58.0%)</td></tr>
-<tr><td><code>v4</code></td><td>4.27 (4.33)</td><td>25.0 (25.3)</td><td>1.14% (1.12%)</td><td>13.3 (7.39)</td><td>24.1% (24.3%)</td><td>4.47% (3.87%)</td></tr>
-<tr><td><code>openblas_avx2</code></td><td>3.86 (3.80)</td><td>30.1 (29.2)</td><td>0.59% (0.63%)</td><td>1.99 (1.85)</td><td>0.54% (0.56%)</td><td>33.0% (33.8%)</td></tr>
-<tr><td><code>openblas</code></td><td>1.89 (1.86)</td><td>28.7 (27.7)</td><td>2.56% (3.30%)</td><td>2.29 (2.31)</td><td>0.02% (0.10%)</td><td>52.8% (51.5%)</td></tr>
-</tbody>
-</table>
+<figure class="article-figure">
+  <img src="res/cpu-gemm/data-wave1-pmu.svg" alt="各版本在 N=1024（主柱）与 N=1023（浅色下柱）上的六项微架构计数器对比" loading="lazy">
+  <figcaption>各版本在 N=1024（主柱）与 N=1023（浅色下柱）上的六项微架构计数器对比</figcaption>
+</figure>
 
-<p>到大尺寸阶段（如 <code>N=2048</code>），同指令集的 <code>openblas_avx2</code>（<code>72.84 GFLOPS</code>）仍比 <code>v4</code>（<code>61.31 GFLOPS</code>）快约 <code>19%</code>（以 <code>openblas_avx2</code> 为基准，<code>v4</code> 慢约 <code>16%</code>）。上表里 <code>v4</code> 的 L1d 与 DTLB 未命中已经很低，唯独 <code>加载队列满</code> 高达 <code>24.1%</code>，而两条 OpenBLAS 都低于 <code>0.6%</code>（两者较高的 <code>FP 寄存器堆满</code> 来自 FMA 管线满载时的在途算术指令，访存等待极低）。</p>
+<p>到大尺寸阶段（如 <code>N=2048</code>），同指令集的 <code>openblas_avx2</code>（<code>72.84 GFLOPS</code>）仍比 <code>v4</code>（<code>61.31 GFLOPS</code>）快约 <code>19%</code>（以 <code>openblas_avx2</code> 为基准，<code>v4</code> 慢约 <code>16%</code>）。上图里 <code>v4</code> 的 L1d 与 DTLB 未命中已经很低，唯独 <code>加载队列满</code> 高达 <code>24.1%</code>，而两条 OpenBLAS 都低于 <code>0.6%</code>（两者较高的 <code>FP 寄存器堆满</code> 来自 FMA 管线满载时的在途算术指令，访存等待极低）。</p>
 
 <p>差距根源在于核内<strong>浮点加载通路</strong>与<strong>浮点乘加管线</strong>的供需比。Zen 4 单核每周期最多执行 <strong>2 条 256-bit FMA</strong>，同时从 L1d 向浮点单元也只提供 <strong>2 条 256-bit 浮点加载通路</strong>（每周期最多完成 2 条加载，整向量加载 <code>vmovaps</code> 与标量广播 <code>vbroadcastss</code> 都要占用这两条通路），两边吞吐上限恰好为 <code>1 : 1</code>。<code>v4</code> 的 <code>8×8</code> 微内核每步要发 <code>1</code> 条 <code>B</code> 加载加 <code>8</code> 条 <code>A</code> 广播（共 <code>9</code> 条加载）供给 <code>8</code> 条 FMA：算完 8 条 FMA 只需 <span class="math-inline">\(8 / 2 = 4.0\)</span> 周期，搬完 9 条源数据至少要 <span class="math-inline">\(9 / 2 = 4.5\)</span> 周期，单靠加载端口就将纯内层循环吞吐限制在峰值的 <span class="math-inline">\(4.0 / 4.5 = 88.9\%\)</span>，再扣除约一成的打包与写回 <code>C</code> 开销，整次调用只能停在峰值的 <code>80%</code> 左右。对比三者的微内核指令配比：</p>
 
-<table>
-<thead><tr><th>实现</th><th>微内核主块</th><th>累加寄存器</th><th>每步加载 : FMA</th><th>加载配比 load/FMA</th><th>N=1024 加载队列满</th></tr></thead>
-<tbody>
-<tr><td><code>v4</code></td><td><code>8×8</code>（行主序）</td><td><code>8 YMM</code></td><td><code>9 : 8</code></td><td><code>1.125</code></td><td>24.1%</td></tr>
-<tr><td><code>openblas_avx2</code></td><td><code>Zen 16×6</code>（列主序）</td><td><code>12 YMM</code></td><td><code>10 : 12</code></td><td><code>0.833</code></td><td>0.54%</td></tr>
-<tr><td><code>openblas</code></td><td><code>Cooperlake 16×24</code>（<code>16×4</code> 族，列主序）</td><td><code>24 ZMM</code></td><td><code>14 : 24</code></td><td><code>0.583</code></td><td>0.02%</td></tr>
-</tbody>
-</table>
+<figure class="article-figure">
+  <img src="res/cpu-gemm/data-wave1-load-ratio.svg" alt="v4 与两条单线程 OpenBLAS 的每步加载配比（相对 1.0 端口平衡线）及加载队列满对比" loading="lazy">
+  <figcaption>v4 与两条单线程 OpenBLAS 的每步加载配比（相对 1.0 端口平衡线）及加载队列满对比</figcaption>
+</figure>
 
 <p>OpenBLAS 内部按 Fortran 列主序命名（通过恒等式 <span class="math-inline">\(C^T = B^T A^T\)</span> 零拷贝处理行主序输入），列主序的 <code>16×6</code> 主块（16 个连续元素装入 2 个 <code>YMM</code> × 6 个广播元素 = 12 个 <code>YMM</code> 累加器）与本文行主序的 <code>6×16</code> 在几何上转置对称。同在 16 个 <code>YMM</code> 寄存器约束下，<code>openblas_avx2</code> 把加载配比降至 <code>1.0</code> 以下（<code>0.833</code>）就能达到理论峰值的 <code>94.8%</code>，说明 AVX2 位宽本身够用，当前制约 <code>v4</code> 的是 <code>8×8</code> 微内核偏高的加载配比与未展开的循环开销。</p>
 
@@ -1450,8 +1430,8 @@
 </table>
 
 <figure class="article-figure">
-  <img src="res/cpu-gemm/low2016-cache-datamovement.png" alt="BLIS 分析模型中的五级存储数据搬运与驻留关系（图源：Low et al., Analytical Modeling Is Enough for High-Performance BLIS, ACM TOMS 2016, Fig. 4）：主存中的源矩阵 A、B 经 Pack A 与 Pack B 分别重排为驻留 L2 的宏块 A_c 与驻留 L3 的宏块 B_c；内层循环在 i_r = 0 时将当前微面板 B_r 拉入 L1d，微内核从寄存器累加器 C_r、L2 中的 A_c 与 L1d 中的 B_r 连续取数运算（注：原图以 a_r 和 b_r 表示当前求和步的 A 列切片与 B 行切片；本文采用行主序 C，沿连续列方向向量化加载 B 切片并逐行广播 A 标量完成外积更新）" loading="lazy">
-  <figcaption>BLIS 分析模型中的五级存储数据搬运与驻留关系（图源：Low et al., Analytical Modeling Is Enough for High-Performance BLIS, ACM TOMS 2016, Fig. 4）：主存中的源矩阵 A、B 经 Pack A 与 Pack B 分别重排为驻留 L2 的宏块 A_c 与驻留 L3 的宏块 B_c；内层循环在 i_r = 0 时将当前微面板 B_r 拉入 L1d，微内核从寄存器累加器 C_r、L2 中的 A_c 与 L1d 中的 B_r 连续取数运算（注：原图以 a_r 和 b_r 表示当前求和步的 A 列切片与 B 行切片；本文采用行主序 C，沿连续列方向向量化加载 B 切片并逐行广播 A 标量完成外积更新）</figcaption>
+  <img src="res/cpu-gemm/low2016-cache-datamovement.png" alt="BLIS 分析模型中的五级存储数据搬运与缓存驻留层级（图源：Low et al., 2016, Fig. 4）" loading="lazy">
+  <figcaption>BLIS 分析模型中的五级存储数据搬运与缓存驻留层级（图源：Low et al., 2016, Fig. 4）</figcaption>
 </figure>
 
 <p>打包函数将 <span class="math-inline">\(A_r\)</span> 按步优先排成 <span class="math-inline">\(P_A[p \cdot m_r + i] = A_r(i, p)\)</span>，将 <span class="math-inline">\(B_r\)</span> 按步优先排成 <span class="math-inline">\(P_B[p \cdot n_r + j] = B_r(p, j)\)</span>；边缘不足 <span class="math-inline">\(m_r\)</span> 或 <span class="math-inline">\(n_r\)</span> 处补 <code>0.0f</code>，每条微面板起始地址按 <code>64 B</code> 缓存行对齐。套用 BLIS 分析模型 [5] 前需明确两处实现前提：</p>
@@ -1533,8 +1513,8 @@
 </ul>
 
 <figure class="article-figure">
-  <img src="res/cpu-gemm/gemm-model-inside-out.svg" alt="由内向外三步参数推导链路与行主序结果矩阵 C 的向量化方向约束：上层依次由 16 个 YMM 寄存器约束定微块形状 (m_r, n_r)、由 L1d 与 32 B/cycle L2 流式带宽定深度 k_c、再由 L2 与 L3 容量定宏块 (m_c, n_c)；下层对比行主序 C 上沿列宽向量化的 6×16（每行连续 64 B，vmovups 零转置直读直写）与纵向向量化的 8×8 块（同列跨行相隔 4N 字节，写回与非首段读回 C 时需 24 条指令做 8×8 寄存器转置）" loading="lazy">
-  <figcaption>由内向外三步参数推导链路与行主序结果矩阵 C 的向量化方向约束：上层依次由 16 个 YMM 寄存器约束定微块形状 (m_r, n_r)、由 L1d 与 32 B/cycle L2 流式带宽定深度 k_c、再由 L2 与 L3 容量定宏块 (m_c, n_c)；下层对比行主序 C 上沿列宽向量化的 6×16（每行连续 64 B，vmovups 零转置直读直写）与纵向向量化的 8×8 块（同列跨行相隔 4N 字节，写回与非首段读回 C 时需 24 条指令做 8×8 寄存器转置）</figcaption>
+  <img src="res/cpu-gemm/gemm-model-inside-out.svg" alt="由内向外三步分块参数推导链路（上）与行主序 C 的向量化方向对比（下）" loading="lazy">
+  <figcaption>由内向外三步分块参数推导链路（上）与行主序 C 的向量化方向对比（下）</figcaption>
 </figure>
 
 <ul>
@@ -1606,18 +1586,31 @@
 <p>对本文 <span class="math-inline">\(N \le 2048\)</span> 的测试范围，取 <code>NC=2048</code> 时 <span class="math-inline">\(|B_c|\)</span> 在 <code>KC=768</code> 下仅占 <code>6 MiB</code>（远小于 <code>32 MiB</code> L3），同时把 <span class="math-inline">\(q_N\)</span> 降至最小值 <code>1</code>，使整张 <span class="math-inline">\(A\)</span> 全程也只打包 1 次。</p>
 
 <figure class="article-figure">
-  <img src="res/cpu-gemm/gemm-nc-repack-qn.svg" alt="外层列宏块宽度 n_c 对源矩阵 A 重复打包遍数 q_N 的影响（以 N=2048 为例）：左栏取偏小的 n_c=512 时外层列面板需分 4 块推进，内层 ic 每轮都会反复覆写驻留于 L2 的 A_c 工作区（约 384 KiB），导致整张源矩阵 A 被重复读取打包 4 遍；右栏锁定 NC=2048 时每个 pc 步的右宏块 B_c 仅占 6 MiB（远小于 32 MiB L3），q_N=1 使源矩阵 A 与 B 全程均只打包 1 次" loading="lazy">
-  <figcaption>外层列宏块宽度 n_c 对源矩阵 A 重复打包遍数 q_N 的影响（以 N=2048 为例）：左栏取偏小的 n_c=512 时外层列面板需分 4 块推进，内层 ic 每轮都会反复覆写驻留于 L2 的 A_c 工作区（约 384 KiB），导致整张源矩阵 A 被重复读取打包 4 遍；右栏锁定 NC=2048 时每个 pc 步的右宏块 B_c 仅占 6 MiB（远小于 32 MiB L3），q_N=1 使源矩阵 A 与 B 全程均只打包 1 次</figcaption>
+  <img src="res/cpu-gemm/gemm-nc-repack-qn.svg" alt="外层列宽 $n_c$ 对源矩阵 $A$ 重复打包遍数 $q_N$ 的影响（`N=2048`）" loading="lazy">
+  <figcaption>外层列宽 <span class="math-inline">\(n_c\)</span> 对源矩阵 <span class="math-inline">\(A\)</span> 重复打包遍数 <span class="math-inline">\(q_N\)</span> 的影响（<code>N=2048</code>）</figcaption>
 </figure>
 
 <details class="article-details">
   <summary>补充说明：BLIS L1d 组相联公式、面板对齐跨度与三类建模约束边界</summary>
   <div class="article-details-body">
 <ul>
-<li><strong><span class="math-inline">\(C_{A_r}^{\max}\)</span> 与 <span class="math-inline">\(k_c^{\text{center}}\)</span> 的四步代数推导</strong>：设 8 路组相联、总容量 <code>32 KiB</code> 的 L1d 每路大小为 <span class="math-inline">\(W_{\text{way}} = 32768 / 8 = 4096\text{ B} = 1024\)</span> 个 <code>float</code>。① 连续对齐打包后，单条微面板 <span class="math-inline">\(A_r\)</span> 占 <span class="math-inline">\(4 m_r k_c\)</span> 字节，在每个缓存组中顺次铺开占用的路数为 <span class="math-inline">\(C_{A_r} = \frac{4 m_r k_c}{4096} = \frac{m_r k_c}{1024}\)</span>；② 同理，单条 <span class="math-inline">\(B_r\)</span> 占 <span class="math-inline">\(4 n_r k_c\)</span> 字节，对应路数 <span class="math-inline">\(C_{B_r} = \frac{n_r k_c}{1024} = \frac{n_r}{m_r} C_{A_r}\)</span>；③ 预留 1 路给 <span class="math-inline">\(C_r\)</span> 写回与栈帧，要求 <span class="math-inline">\(A_r\)</span> 与 <span class="math-inline">\(B_r\)</span> 路数之和不超过 7 路，即 <span class="math-inline">\(C_{A_r}\left(1 + \frac{n_r}{m_r}\right) \le 7\)</span>，为避免面板尾数多占 1 路而驱逐同组常驻的 <span class="math-inline">\(B_r\)</span>，取整数路上限 <span class="math-inline">\(C_{A_r}^{\max} = \left\lfloor \frac{7}{1 + n_r / m_r} \right\rfloor\)</span>；④ 代回 <span class="math-inline">\(C_{A_r} = \frac{m_r k_c}{1024}\)</span> 即得 <span class="math-inline">\(k_c^{\text{center}} = \frac{1024\,C_{A_r}^{\max}}{m_r}\)</span>。以 <code>(8, 8)</code> 为例，<span class="math-inline">\(C_{A_r}^{\max} = \lfloor 7 / 2 \rfloor = 3\)</span>，<span class="math-inline">\(k_c^{\text{center}} = 3072 / 8 = 384\)</span>（此时 <span class="math-inline">\(A_r, B_r\)</span> 各占 <code>12 KiB</code> = 3 路，共 6 路）；以 <code>(6, 16)</code> 为例，<span class="math-inline">\(C_{A_r}^{\max} = \lfloor 7 / (1 + 16/6) \rfloor = \lfloor 1.91 \rfloor = 1\)</span>，<span class="math-inline">\(k_c^{\text{center}} = 1024 / 6 \approx 170.7\)</span>（32 对齐取 <code>160</code>）。</li>
+<li><strong><span class="math-inline">\(C_{A_r}^{\max}\)</span> 与 <span class="math-inline">\(k_c^{\text{center}}\)</span> 的四步代数推导</strong>：设 8 路组相联、总容量 <code>32 KiB</code> 的 L1d 每路大小为 <span class="math-inline">\(W_{\text{way}} = 32768 / 8 = 4096\text{ B} = 1024\)</span> 个 <code>float</code>。
+<ol>
+<li>连续对齐打包后，单条微面板 <span class="math-inline">\(A_r\)</span> 占 <span class="math-inline">\(4 m_r k_c\)</span> 字节，在每个缓存组中顺次铺开占用的路数为 <span class="math-inline">\(C_{A_r} = \frac{4 m_r k_c}{4096} = \frac{m_r k_c}{1024}\)</span>；</li>
+<li>同理，单条 <span class="math-inline">\(B_r\)</span> 占 <span class="math-inline">\(4 n_r k_c\)</span> 字节，对应路数 <span class="math-inline">\(C_{B_r} = \frac{n_r k_c}{1024} = \frac{n_r}{m_r} C_{A_r}\)</span>；</li>
+<li>预留 1 路给 <span class="math-inline">\(C_r\)</span> 写回与栈帧，要求 <span class="math-inline">\(A_r\)</span> 与 <span class="math-inline">\(B_r\)</span> 路数之和不超过 7 路，即 <span class="math-inline">\(C_{A_r}\left(1 + \frac{n_r}{m_r}\right) \le 7\)</span>，为避免面板尾数多占 1 路而驱逐同组常驻的 <span class="math-inline">\(B_r\)</span>，取整数路上限 <span class="math-inline">\(C_{A_r}^{\max} = \left\lfloor \frac{7}{1 + n_r / m_r} \right\rfloor\)</span>；</li>
+<li>代回 <span class="math-inline">\(C_{A_r} = \frac{m_r k_c}{1024}\)</span> 即得 <span class="math-inline">\(k_c^{\text{center}} = \frac{1024\,C_{A_r}^{\max}}{m_r}\)</span>。</li>
+</ol>
+
+<p>以 <code>(8, 8)</code> 为例，<span class="math-inline">\(C_{A_r}^{\max} = \lfloor 7 / 2 \rfloor = 3\)</span>，<span class="math-inline">\(k_c^{\text{center}} = 3072 / 8 = 384\)</span>（此时 <span class="math-inline">\(A_r, B_r\)</span> 各占 <code>12 KiB</code> = 3 路，共 6 路）；以 <code>(6, 16)</code> 为例，<span class="math-inline">\(C_{A_r}^{\max} = \lfloor 7 / (1 + 16/6) \rfloor = \lfloor 1.91 \rfloor = 1\)</span>，<span class="math-inline">\(k_c^{\text{center}} = 1024 / 6 \approx 170.7\)</span>（32 对齐取 <code>160</code>）。</p></li>
 <li><strong>为什么传统 54 页 L1 DTLB 约束不宜作为硬上限</strong>：若要求整块左宏面板 <span class="math-inline">\(A_c\)</span>、单条 <span class="math-inline">\(B_r\)</span> 与 <span class="math-inline">\(C\)</span> 行同时驻留 72 项 L1 DTLB（比如分给 <span class="math-inline">\(A_c\)</span> 不超过 54 张 <code>4 KiB</code> 页，即 <span class="math-inline">\(216\text{ KiB}\)</span>），则在 <span class="math-inline">\(m_c = 126\)</span> 时 <span class="math-inline">\(k_c\)</span> 会被严格限制在 <span class="math-inline">\(\lfloor 216 \times 1024 / (4 \times 126) \rfloor = 438\)</span> 以内。实际上单次微内核调用只扫一条 <span class="math-inline">\(A_r\)</span>（<code>6×768</code> 仅 <code>18 KiB</code> = 5 页），切换下一条 <span class="math-inline">\(A_r\)</span> 时由 <code>7</code> 周期延迟、容量达 <code>3072</code> 项（<code>12 MiB</code>）的 L2 DTLB 承接，实测 <code>KC=768</code> 的 L2 DTLB 页表遍历低至 <code>0.05 /千周期</code>，完全不构成瓶颈。</li>
 <li><strong>面板对齐跨度 <code>panel_stride</code> 为何向上取整到 16 个 <code>float</code></strong>：代码中相邻两条微面板的间隔定义为 <code>panel_stride(depth, width) = (depth * width + 15) &amp; ~15</code>（即 <span class="math-inline">\(s(d, w) = 16\lceil d w / 16 \rceil\)</span>）。当 8 宽面板遇到奇数 <code>depth</code>（如 <code>N=511, 1023</code> 的尾段）或 <code>MR=6</code> 遇到非 8 倍数的 <code>depth</code> 时，单条微面板的有效元素数不是 16 的倍数；在末尾补齐最多 15 个 <code>float</code>（<code>&lt; 64 B</code>），才能保证工作区内的<strong>每一条</strong>微面板起始地址都严格对齐 <code>64 B</code> 缓存行边界，让热循环无条件使用对齐加载 <code>_mm256_load_ps</code>。</li>
-<li><strong>模型中三类公式的边界划分</strong>：① <strong>精确等式</strong>（指令加载配比 <span class="math-inline">\(\lambda_{\text{load/FMA}}\)</span>、源矩阵打包流量 <span class="math-inline">\(V_A, V_B\)</span>、结果矩阵读写流量 <span class="math-inline">\(V_C\)</span>、对齐跨度 <span class="math-inline">\(s(d,w)\)</span>）由代码循环结构严格决定，零近似误差；② <strong>离散硬约束</strong>（架构寄存器上限 16 个 <code>YMM</code>、延迟覆盖下界 8 条独立累加链）一旦违背就会引发寄存器溢出或流水线断流，直接用于剪枝候选集；③ <strong>软锚点与深区探针</strong>（L1d 路数中心 <span class="math-inline">\(k_c^{\text{center}}\)</span>、L2/L3 驻留比例）受硬件预取与缓存替换策略影响，用来定位高分搜索区间而不作一刀切截断。</li>
+<li><strong>模型中三类公式的边界划分</strong>：
+<ol>
+<li><strong>精确等式</strong>（指令加载配比 <span class="math-inline">\(\lambda_{\text{load/FMA}}\)</span>、源矩阵打包流量 <span class="math-inline">\(V_A, V_B\)</span>、结果矩阵读写流量 <span class="math-inline">\(V_C\)</span>、对齐跨度 <span class="math-inline">\(s(d,w)\)</span>）由代码循环结构严格决定，零近似误差；</li>
+<li><strong>离散硬约束</strong>（架构寄存器上限 16 个 <code>YMM</code>、延迟覆盖下界 8 条独立累加链）一旦违背就会引发寄存器溢出或流水线断流，直接用于剪枝候选集；</li>
+<li><strong>软锚点与深区探针</strong>（L1d 路数中心 <span class="math-inline">\(k_c^{\text{center}}\)</span>、L2/L3 驻留比例）受硬件预取与缓存替换策略影响，用来定位高分搜索区间而不作一刀切截断。</li>
+</ol></li>
 </ul>
   </div>
 </details>
@@ -1636,8 +1629,8 @@
 </ul>
 
 <figure class="article-figure">
-  <img src="res/cpu-gemm/gemm-abba-protocol.svg" alt="留出集隔离与 12 进程 ABBA / BAAB 配对检验规程：左上将 5 尺寸搜参集与 7 尺寸未见留出集物理隔离以降低选参偏差；右上在每个进程内随机顺序执行 ABBA 与 BAAB 各一块（12 进程共 24 块），对称槽位序号均值 1.5 抵消线性槽位漂移；下层按整段 95% 置信区间相对 ±1.0% 等效带的位置划分为显著加速、统计等效、跨界未决与显著回退四类结论" loading="lazy">
-  <figcaption>留出集隔离与 12 进程 ABBA / BAAB 配对检验规程：左上将 5 尺寸搜参集与 7 尺寸未见留出集物理隔离以降低选参偏差；右上在每个进程内随机顺序执行 ABBA 与 BAAB 各一块（12 进程共 24 块），对称槽位序号均值 1.5 抵消线性槽位漂移；下层按整段 95% 置信区间相对 ±1.0% 等效带的位置划分为显著加速、统计等效、跨界未决与显著回退四类结论</figcaption>
+  <img src="res/cpu-gemm/gemm-abba-protocol.svg" alt="留出集隔离、12 进程 ABBA / BAAB 对称交替采样与 ±1.0% 等效带四类判定规程" loading="lazy">
+  <figcaption>留出集隔离、12 进程 ABBA / BAAB 对称交替采样与 ±1.0% 等效带四类判定规程</figcaption>
 </figure>
 
 <h3>内层 4 倍展开 v5：队列积压消退，端口上限未破</h3>
@@ -1728,7 +1721,12 @@ prefetch_group(b, p, NR, SGEMM_V6_PREFETCH_B_LINES);</code></pre>
   <summary>补充说明：Zen 4 微架构框图三区导读、AGU 端口争用与预取消融明细</summary>
   <div class="article-details-body">
 <ul>
-<li><strong>如何按本文瓶颈阅读上方 Zen 4 微架构图</strong>：整张框图可以按数据流分成三块看：① <strong>上半部前端（Front End）至中部 <code>Reorder Buffer (320)</code></strong>：取指、译码与微指令缓存（<code>Op Cache</code>）每周期向 320 项 ROB 派发最多 6 个宏操作，随后按指令类型分流到左下整数域或右下浮点域；② <strong>左下半部整数与访存域（Integer / Load-Store）</strong>：浮点向量加载本身不带地址加法器，所有访存指令（含 <code>vmovaps</code>、<code>vbroadcastss</code> 和 <code>prefetcht0</code>）都要经由整数侧底部的 <strong>3 个地址生成单元（<code>3 AGUs</code>）</strong> 算出虚拟地址，经 <code>L1D TLB (72)</code> 查页表、登记入 <strong>136 项加载队列</strong>，再从 <code>32 KB 8-way L1D</code> 经两条 256-bit 浮点加载管线把数据送往右半边；③ <strong>右下半部浮点执行域（Floating Point）与右侧缓存通路</strong>：算术微指令经 <code>NSQ</code> 排入 <strong>两个 32 项浮点调度器（共 64 槽，步骤 9 的主角）</strong>，就绪后从 <code>192-entry FP Register File</code> 读数进入 <code>Pipe 0 / Pipe 1</code> 两条 256-bit FMA 管线运算；最右侧则标出了 <code>1 MB 8-way L2</code> 向 L1d 供数的 <strong><code>32 B/cycle</code></strong> 数据通路。</li>
+<li><strong>如何按本文瓶颈阅读上方 Zen 4 微架构图</strong>：整张框图可以按数据流分成三块看：
+<ol>
+<li><strong>上半部前端（Front End）至中部 <code>Reorder Buffer (320)</code></strong>：取指、译码与微指令缓存（<code>Op Cache</code>）每周期向 320 项 ROB 派发最多 6 个宏操作，随后按指令类型分流到左下整数域或右下浮点域；</li>
+<li><strong>左下半部整数与访存域（Integer / Load-Store）</strong>：浮点向量加载本身不带地址加法器，所有访存指令（含 <code>vmovaps</code>、<code>vbroadcastss</code> 和 <code>prefetcht0</code>）都要经由整数侧底部的 <strong>3 个地址生成单元（<code>3 AGUs</code>）</strong> 算出虚拟地址，经 <code>L1D TLB (72)</code> 查页表、登记入 <strong>136 项加载队列</strong>，再从 <code>32 KB 8-way L1D</code> 经两条 256-bit 浮点加载管线把数据送往右半边；</li>
+<li><strong>右下半部浮点执行域（Floating Point）与右侧缓存通路</strong>：算术微指令经 <code>NSQ</code> 排入 <strong>两个 32 项浮点调度器（共 64 槽，步骤 9 的主角）</strong>，就绪后从 <code>192-entry FP Register File</code> 读数进入 <code>Pipe 0 / Pipe 1</code> 两条 256-bit FMA 管线运算；最右侧则标出了 <code>1 MB 8-way L2</code> 向 L1d 供数的 <strong><code>32 B/cycle</code></strong> 数据通路。</li>
+</ol></li>
 <li><strong>为什么同开 <code>pfa</code> 与 <code>pfb</code> 会立刻降速</strong>：在 <code>8×8</code> 微块下，每组 4 步展开推进 <span class="math-inline">\(4 \times 8 = 32\)</span> 个 <code>float</code>（恰好 2 条 <code>64 B</code> 缓存行），原本发出 <span class="math-inline">\(4 \times 9 = 36\)</span> 条向量加载（需 18 个浮点加载周期）。若同时开启 <code>pfa &gt; 0</code> 与 <code>pfb &gt; 0</code>，<code>prefetch_group</code> 每 4 步就要额外插入 <span class="math-inline">\(2 + 2 = 4\)</span> 条 <code>prefetcht0</code>，访存指令数凭空增加 <code>11%</code>；左图热力表里只要从 <code>pfb=0</code> 第一列向右跨一步到 <code>(pfa=1, pfb=1)</code>，五尺寸均分就从 <code>60.16</code> 降至 <code>57.81 GFLOPS</code>（<code>-3.9%</code>）。</li>
 <li><strong>右图四组留出集消融配置的含义</strong>：以同一分块（<code>8×8, MC=192, NC=2048, KC=1024</code>）预取全关 <code>0,0,0,0,0</code> 为 <code>0%</code> 基线，<strong>仅预取 A</strong>（<code>pfa=4, pka=1</code>）大体落在 <code>0%</code> 到 <code>+1.8%</code>；<strong>仅预取 B</strong>（<code>pfb=2, pkb=1</code>）在 <code>N=1023</code> 已降至 <code>-1.3%</code>；<strong>A+B 同开</strong>（<code>pfa=2, pfb=2, pka=1, pkb=1</code>）全线降至 <code>-0.3%</code> 至 <code>-2.0%</code>；<strong>A+B+C 全开</strong>（再加 <code>pfc=1</code>）进一步降至 <code>-0.4%</code> 至 <code>-2.25%</code>。在 <code>8×8</code> 高加载配比下，打包带来的连续地址流已经把预取工作交由硬件完成，软件层面避免冗余预取反而更快。</li>
 </ul>
@@ -1804,7 +1802,13 @@ prefetch_group(b, p, NR, SGEMM_V6_PREFETCH_B_LINES);</code></pre>
   <summary>补充说明：逐词拆解零指令内联汇编栅栏与 6 种 AVX2 形状粗筛明细</summary>
   <div class="article-details-body">
 <ul>
-<li><strong>逐词读懂 <code>__asm__ volatile (&quot;&quot; : &quot;+v&quot;(acc[r][0]), &quot;+v&quot;(acc[r][1]) : : &quot;memory&quot;)</code></strong>：这是 GCC 扩展内联汇编语法，按冒号分成四段：① <strong><code>&quot;&quot;</code>（空指令模板）</strong>：双引号内为空字符串，最终写进二进制目标文件的机器指令为 <strong>0 字节</strong>，零运行时指令开销；② <strong><code>volatile</code></strong>：禁止编译器认为该语句无外部副作用而将其整行删除或移出循环；③ <strong><code>&quot;+v&quot;(acc[r][0]), &quot;+v&quot;(acc[r][1])</code>（读写向量操作数约束）</strong>：<code>v</code> 指定变量必须驻留在 AVX 向量寄存器中，<code>+</code> 表示该伪指令既读取又改写这两个累加器，迫使编译器必须在栅栏前先发射完依赖 <code>av</code> 的两条 <code>vfmadd231ps</code>（从而让 <code>av</code> 的生命周期在栅栏前正式结束，释放 <code>%ymm14</code>）；④ <strong><code>&quot;memory&quot;</code>（编译期内存屏障）</strong>：声明栅栏可能读写内存，阻止编译器把下一行的 <code>_mm256_broadcast_ss(a + r + 1)</code>（内存读操作）向上越过栅栏提早执行。</li>
+<li><strong>逐词读懂 <code>__asm__ volatile (&quot;&quot; : &quot;+v&quot;(acc[r][0]), &quot;+v&quot;(acc[r][1]) : : &quot;memory&quot;)</code></strong>：这是 GCC 扩展内联汇编语法，按冒号分成四段：
+<ol>
+<li><strong><code>&quot;&quot;</code>（空指令模板）</strong>：双引号内为空字符串，最终写进二进制目标文件的机器指令为 <strong>0 字节</strong>，零运行时指令开销；</li>
+<li><strong><code>volatile</code></strong>：禁止编译器认为该语句无外部副作用而将其整行删除或移出循环；</li>
+<li><strong><code>&quot;+v&quot;(acc[r][0]), &quot;+v&quot;(acc[r][1])</code>（读写向量操作数约束）</strong>：<code>v</code> 指定变量必须驻留在 AVX 向量寄存器中，<code>+</code> 表示该伪指令既读取又改写这两个累加器，迫使编译器必须在栅栏前先发射完依赖 <code>av</code> 的两条 <code>vfmadd231ps</code>（从而让 <code>av</code> 的生命周期在栅栏前正式结束，释放 <code>%ymm14</code>）；</li>
+<li><strong><code>&quot;memory&quot;</code>（编译期内存屏障）</strong>：声明栅栏可能读写内存，阻止编译器把下一行的 <code>_mm256_broadcast_ss(a + r + 1)</code>（内存读操作）向上越过栅栏提早执行。</li>
+</ol></li>
 <li><strong>6 种 AVX2 候选形状阶段 A 粗筛最高分对比</strong>（7 尺寸中位吞吐，统一带 <code>fence=1</code>）：单列组 <code>(13, 8)</code> 为 <code>58.41 GFLOPS</code>（<span class="math-inline">\(\lambda=1.08\)</span>）、<code>(12, 8)</code> 为 <code>58.74 GFLOPS</code>（<span class="math-inline">\(\lambda=1.08\)</span>）、<code>(8, 8)</code> 为 <code>61.05 GFLOPS</code>（<span class="math-inline">\(\lambda=1.125\)</span>）；双列组 <code>(4, 16)</code> 跃升至 <code>65.65 GFLOPS</code>（<span class="math-inline">\(\lambda=0.75\)</span>）、<code>(5, 16)</code> 达 <code>66.69 GFLOPS</code>（<span class="math-inline">\(\lambda=0.70\)</span>）、<code>(6, 16)</code> 达 <code>69.39 GFLOPS</code>（<span class="math-inline">\(\lambda=0.667\)</span>），实测排序与 <span class="math-inline">\(\lambda_{\text{load/FMA}}\)</span> 理论预测一致。</li>
 </ul>
   </div>
@@ -1986,8 +1990,8 @@ __mmask16 hi = cols &gt; <span class="tok-num">16</span> ? column_mask(cols - <s
 </ul>
 
 <figure class="article-figure">
-  <img src="res/cpu-gemm/gemm-v9-s1-sched-climb.svg" alt="受控实验 S1 剥离分块与尾块干扰后的浮点调度资源停顿对比（固定 MC=96, NC=1536, KC=256，零尾块 N=1536）：左栏展示前端高速派发 8 至 24 条 ZMM FMA 进入 64 槽浮点调度器（2×32 项）而双拍后端每周期最多排空 1.0 条；右栏按严格比例绘制微块从 4×32（8 ZMM）增至 12×32（24 ZMM）时浮点调度资源派发停顿占用户态周期比例从 0.73% 单调升至 18.99%" loading="lazy">
-  <figcaption>受控实验 S1 剥离分块与尾块干扰后的浮点调度资源停顿对比（固定 MC=96, NC=1536, KC=256，零尾块 N=1536）：左栏展示前端高速派发 8 至 24 条 ZMM FMA 进入 64 槽浮点调度器（2×32 项）而双拍后端每周期最多排空 1.0 条；右栏按严格比例绘制微块从 4×32（8 ZMM）增至 12×32（24 ZMM）时浮点调度资源派发停顿占用户态周期比例从 0.73% 单调升至 18.99%</figcaption>
+  <img src="res/cpu-gemm/gemm-v9-s1-sched-climb.svg" alt="受控实验 S1（零尾块 N=1536）：微块从 4×32 增至 12×32 时 64 槽浮点调度器停顿变化" loading="lazy">
+  <figcaption>受控实验 S1（零尾块 N=1536）：微块从 4×32 增至 12×32 时 64 槽浮点调度器停顿变化</figcaption>
 </figure>
   </div>
 </details>

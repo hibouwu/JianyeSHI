@@ -29,13 +29,17 @@ $$
 - **跨 CCD 织网（Infinity Fabric）开销**：当 `CCD 1` 上的核心读取驻留在 `CCD 0` L3 里的共享缓冲，或 16 个核心在同一个全局原子变量上自旋等待屏障时，缓存一致性报文与数据行必须跨越芯片基板上的 I/O Die 互联织网，延迟显著高于芯粒内部 L3 命中，可用跨芯粒带宽也受织网链路限制。
 - **非包含式受害者缓存（Non-Inclusive Victim L3）特性**：Zen 4 的 L3 主要承接从本 CCD 各核私有 L2 置换（evict）出来的缓存行；当某份共享微面板从本 CCD 核心的私有 L2 置换出来后，可保留在本域 `32 MiB` L3 内供同域其他核心复用，减少回退主存的次数。
 
-![AMD Ryzen 7000 系列（Zen 4）双 CCD 与中央 I/O 芯粒（cIOD）封装互联拓扑图：左侧上下两颗独立 CCD 各包含 8 核共享的 32 MiB L3，经标称 cIOD → CCD 32 B/cycle 读与 CCD → cIOD 16 B/cycle 写的 Infinity Fabric Die-to-Die 链路汇入右侧中央 cIOD 统一内存控制器访问双通道 DDR5 DRAM](res/cpu-gemm-modern/amd-zen4-2ccd-ciod-topology.png)
+![AMD Ryzen 7000 系列（Zen 4）双 CCD 与中央 I/O 芯粒（cIOD）互联拓扑](res/cpu-gemm-modern/amd-zen4-2ccd-ciod-topology.png)
 
 <details>
 <summary>补充说明：多核绑核拓扑、双架构多线程 OpenBLAS 基线与自适应多态验证法</summary>
 
 - **四种物理核绑定拓扑**：实验全程禁用 SMT 兄弟虚核（仅绑定物理核 `0–15`），开启 `OMP_PLACES=cores` 与 `OMP_PROC_BIND=close`，分别测试 `4T (4+0)`（`CPU 0–3`）、单 CCD 满载 `8T (8+0)`（`CPU 0–7`，活跃域 $G=1$）、跨 CCD 等分 `8T (4+4)`（`CPU 0–3, 8–11`，同为 8 核但跨越两片独立 `32 MiB` L3，$G=2$）以及全芯片 `16T (8+8)`（`CPU 0–15`，$G=2$）。对比同为 8 核的 `8+0` 与 `4+4`，可以直接剥离出跨 CCD 共享缓冲与跨芯粒同步的硬件代价。
-- **多线程双架构 `OpenBLAS 0.3.29` 参照线**：为避免用单线程库或错误指令集路径做不公平对比，多核实验同样配置了两条真正的多线程 OpenBLAS 参照线：① `openblas`（默认 OpenMP 版，自动分派至 `Cooperlake` AVX-512 多线程内核）；② `openblas_zen`（同一 OpenMP 库通过 `OPENBLAS_CORETYPE=Zen` 显式走 `Zen` AVX2 手写汇编多线程路径）。实测在 Zen 4 16 核上，`openblas_zen` 在 `N ≥ 1023` 时持续比默认 `Cooperlake` 快 `4%–7%`，因此后文大尺寸对比均以更强的 `openblas_zen` 为主标杆。
+- **多线程双架构 `OpenBLAS 0.3.29` 参照线**：为避免用单线程库或错误指令集路径做不公平对比，多核实验同样配置了两条真正的多线程 OpenBLAS 参照线：
+  1. `openblas`（默认 OpenMP 版，自动分派至 `Cooperlake` AVX-512 多线程内核）；
+  2. `openblas_zen`（同一 OpenMP 库通过 `OPENBLAS_CORETYPE=Zen` 显式走 `Zen` AVX2 手写汇编多线程路径）。
+
+  实测在 Zen 4 16 核上，`openblas_zen` 在 `N ≥ 1023` 时持续比默认 `Cooperlake` 快 `4%–7%`，因此后文大尺寸对比均以更强的 `openblas_zen` 为主标杆。
 - **同频受控多态实验验证自适应能力**：由于当前仅有这一台锁频工作站，后文检验运行时硬件探测与动态调度器时，全部采用本机 `2.401 GHz` 同频下的受控多态切换来隔离软件机制收益：通过 `SGEMM_JIT_ISA=avx2` 强制关闭 AVX-512 检验求解器自动回退至 `6×16`；通过切换 `1T / 8+0 / 4+4 / 16T` 检验缓存域拓扑自适应；通过 `taskset -c 0-7,8-9` 构造 `8+2` 跨 CCD 算力不对称拓扑及单核背景计算干扰，检验无锁工作窃取对慢域尾延迟的吸收能力。
 </details>
 
@@ -109,7 +113,7 @@ $$
 
 这解释了为什么即便换成 2D 折叠消除了波次空核，多核最优参数依然稳定落在小行块端。
 
-![16 核下 1D 波次空核与 2D 折叠跨边界重复 pack_a 的耦合对比（以 M=N=256, NR=32 为例）：左栏 1D 按行并行取大行块 MC=120 时仅切出 3 块，13 核在屏障处等待（N=256 波次利用率 18.75%，16T 五尺寸几何平均较 MC=16 下降 57.69%）；中栏 2D 折叠虽将 24 格分满 16 核，但跨列共享同一行块的线程各自重打整条私有 A_c，使 pack_a 调用放大 5.33 倍、有效读取字节放大 4.25 倍；右栏收缩至 MC=16 后每核恰好分得完整行带，波次利用率 100% 且打包放大率回归 1.00 倍](res/cpu-gemm-modern/gemm-mt-wave-packa-amplification.svg)
+![16 核下 1D 大行块波次空核、2D 折叠重复 pack_a 与 MC=16 满波次对齐（M=N=256）](res/cpu-gemm-modern/gemm-mt-wave-packa-amplification.svg)
 
 ### 3. 双 CCD 列域分解与奇数微面板边界不对称
 
@@ -206,7 +210,7 @@ OpenMP 标准里的 `#pragma omp barrier` 只能同步整个并行区内的全�
 
 一提到 JIT（Just-In-Time）运行时代码生成，初学者往往会联想到 LLVM、`asmjit` 或 `Xbyak` 这类数万行规模的 C++ 外部库。其实矩阵乘微内核所需的机器指令极其规整，总共不过十来种指令形态（几个通用寄存器计数加减、向量清零、向量加载存储、单元素广播与 FMA 乘加）。在 `src/jit_solver.c` 与 `src/jit_x86.c` 中，我们没有引入任何第三方依赖，仅用约 2200 行标准 C11 代码就构建了一套完整的**硬件探测 → 解析求解与微校准 → `W^X` 安全机器码发射器**管线：
 
-![纯 C11 运行时探测、解析求解与 W^X JIT 架构管线：阶段 1 零 VEX 宿主探测 CPUID/XGETBV 与缓存/CCD 拓扑，阶段 2 运行解析求解器并在独立匿名 mmap 缓冲上做预热期 ABBA 微校准，阶段 3 生成机器码后 mprotect 封存为只读可执行函数表并分派 SUP 直算或五层打包主路径](res/cpu-gemm-modern/gemm-jit-runtime-pipeline.svg)
+![纯 C11 零依赖运行时管线：硬件拓扑探测、解析求解微校准、W^X 代码生成与路径分派](res/cpu-gemm-modern/gemm-jit-runtime-pipeline.svg)
 
 下面顺着上图的三个阶段，拆解这套运行时引擎是怎样在零外部依赖的前提下兼顾跨代安全与微内核效率的。
 
@@ -274,7 +278,10 @@ OpenMP 标准里的 `#pragma omp barrier` 只能同步整个并行区内的全�
 在此基础上，`v14`（`jit_1t`）还消除了上篇遗留的小矩阵性能倒挂。`N=64` 时五层打包路径（`57.48 GFLOPS`）之所以低于 OpenBLAS（`73.33 GFLOPS`），原因在于打包摊销比失衡：
 
 - 打包 `A` 和 `B` 各写一次缓冲共计 $2 N^2$ 个浮点数，而总共只有 $2 N^3$ 次浮点运算；当 $N = 64$ 时，三张矩阵加起来仅 `48 KiB`，本身就能完整容纳于 `1 MiB` 私有 L2（跨行步长仅 `256 B`，全矩阵共 12 张 `4 KiB` 页，远低于 72 项 L1 DTLB 上限），打包带来的连续化收益为 **0**，额外增加 $2 N^2$ 次读写与两层分块循环开销。
-- 为此，`src/v14_jit_1t.c` 按先后顺序设置了三项针对小尺寸与瘦长形状的执行策略：① **`SUP`（Small/Skinny Unpacked）免打包原地直算快路径**：`jit_x86.c` 额外生成 `uk.sup[1..6][col_mode]`（固定以 `sup_mr = 6` 遍历），直接携带通用步长 `lda_bytes` 与 `ldb_bytes` 在原矩阵 $A, B$ 上做 4 倍展开寄存器外积；当调用使用默认标量后处理（`alpha=1, beta ∈ {0, 1}` 且无 `bias/ReLU`）、`sup_max_n > 0`、`lda` 无 `4 KiB` 页对齐组冲突，且满足“三维均不超过 $N_{\text{sup}} = 128$、或极瘦行高 $M \le 6$、或窄列 $N \le n_r$”三者之一时，`v14` 直接走 `SUP` 原地计算并返回；② **AVX2 打包路径的 `M ∈ {7, 8}` 双均衡微块**：未进入 `SUP` 而走打包路径时，若当前为 AVX2（默认 `mr = 6`）、未强制锁定 `MC` 且行高 $M \in \{7, 8\}$，`v14` 将打包微块行高切换为 `mr = 4`（把 `M=7` 切为 `4+3`、`M=8` 切为 `4+4`，避免 `6+1` 或 `6+2` 尾块浪费累加寄存器）；③ **打包路径的宽 `N` 二级 L2 子分块**：同样在打包路径且未强制锁定 `MC` 时，对单行宏块但超宽列维的瘦长矩阵（$M \le m_c$ 且 $N > 8 n_r$，如 `8×2048×256`、`16×4096×512`），`v14` 自动翻转为**外层 `pc`（$k_{c,\text{eff}} \le 256$）、内层子列带 `jc = 8 \cdot n_r`** 的二级驻留序，使每段 $A_c$ 仅打包 1 次并在 L1d/L2 内遍历整行 $B$。
+- 为此，`src/v14_jit_1t.c` 按先后顺序设置了三项针对小尺寸与瘦长形状的执行策略：
+  1. **`SUP`（Small/Skinny Unpacked）免打包原地直算快路径**：`jit_x86.c` 额外生成 `uk.sup[1..6][col_mode]`（固定以 `sup_mr = 6` 遍历），直接携带通用步长 `lda_bytes` 与 `ldb_bytes` 在原矩阵 $A, B$ 上做 4 倍展开寄存器外积；当调用使用默认标量后处理（`alpha=1, beta ∈ {0, 1}` 且无 `bias/ReLU`）、`sup_max_n > 0`、`lda` 无 `4 KiB` 页对齐组冲突，且满足“三维均不超过 $N_{\text{sup}} = 128$、或极瘦行高 $M \le 6$、或窄列 $N \le n_r$”三者之一时，`v14` 直接走 `SUP` 原地计算并返回；
+  2. **AVX2 打包路径的 `M ∈ {7, 8}` 双均衡微块**：未进入 `SUP` 而走打包路径时，若当前为 AVX2（默认 `mr = 6`）、未强制锁定 `MC` 且行高 $M \in \{7, 8\}$，`v14` 将打包微块行高切换为 `mr = 4`（把 `M=7` 切为 `4+3`、`M=8` 切为 `4+4`，避免 `6+1` 或 `6+2` 尾块浪费累加寄存器）；
+  3. **打包路径的宽 `N` 二级 L2 子分块**：同样在打包路径且未强制锁定 `MC` 时，对单行宏块但超宽列维的瘦长矩阵（$M \le m_c$ 且 $N > 8 n_r$，如 `8×2048×256`、`16×4096×512`），`v14` 自动翻转为**外层 `pc`（$k_{c,\text{eff}} \le 256$）、内层子列带 `jc = 8 \cdot n_r`** 的二级驻留序，使每段 $A_c$ 仅打包 1 次并在 L1d/L2 内遍历整行 $B$。
 
 <details>
 <summary>补充说明：W^X 页权限生命周期与 JIT 函数表的零分支分派开销</summary>
@@ -312,7 +319,7 @@ int r_hi = jit_row_cut(hi, (size_t)nthreads, M, align_r);
 
 将 `M=N=1025, MR=8, NR=32`（$P=33, T=16, C_1=8$）代入上式：分界点落在 $33 \times 8 = 264 = 16 \times 16 + 8$，恰好位于第 `16` 号微面板的正中央（`CCD 0` 侧 $hi/T = 8/16 = 0.5$，`CCD 1` 侧 $lo/T = 8/16 = 0.5$），按 `MR=8` 对齐切在 `r_cut = 512` 行。于是 `CCD 0` 负责面板 `0..15` 全行外加面板 `16` 的 `[0, 512)` 行（按行数折合 $16 + 512/1025 \approx \mathbf{16.50}$ 个面板当量），`CCD 1` 负责面板 `16` 的 `[512, 1025)` 行外加面板 `17..32` 全行（折合 $16 + 513/1025 \approx \mathbf{16.50}$ 个面板当量；实际计算耗时仍受末尾 `p=32` 单列掩码面板成本略低的影响，但两域面板当量已接近均衡）。两个 CCD 各自在本地 `TEAM_B` 中独立打包第 `16` 号微面板（仅多出 `1/33 ≈ 3%` 的单面板打包量），计算期两域依然不共享打包缓冲、不发生跨 CCD 热循环同步，且上下半行写往输出矩阵 $C$ 互不重叠的行区间（零写冲突）。
 
-![双 CCD 奇数列面板（P=33）交界切分与静态硬屏障尾差对比：左栏 v13 整面板切分在 N=1025 下形成 16:17 面板数不对称；中栏 v15 将交界第 16 号微面板沿 r_cut=512 按行平分给两颗 CCD，按面板当量恢复约 16.50:16.50 均衡（B 套件规模曲线较 v13 提升 +6.29%）；右栏以 CCD 0 为例展示满宽对照点 N=1056（I=66 行块）在 1D 静态分配下的每步屏障尾差（A 套件 v15 对 v13 回退 -6.34%，B 套件 v16 取消每步双屏障后对 v15 提升 +12.64%）](res/cpu-gemm-modern/gemm-ccd-panel16-row-split.svg)
+![双 CCD 奇数列面板（P=33）交界切分（N=1025）与静态硬屏障行块尾差（N=1056）对比](res/cpu-gemm-modern/gemm-ccd-panel16-row-split.svg)
 
 ### 5. 单核 JIT、辅助机制消融（`S2 / S3`）与多核拓扑自适应实测验收
 
@@ -329,7 +336,9 @@ int r_hi = jit_row_cut(hi, (size_t)nthreads, M, align_r);
 - **锁频有效频率比诊断限制**：两批套件均锁定在 `2.401 GHz` 固定硬件频率档（`0` 个丢弃块）。在百微秒至毫秒级短任务（如瘦矩阵或预打包短调用）上，部分配对块的 `perf task-clock` 有效频率比诊断超出 `0.25%` 提示阈值（中位比偏差最高约 `1.7%`）；本文完整保留其墙钟吞吐结果，并将该计时/任务时钟诊断作为短任务百分之一级细微差异的归因边界。
 </details>
 
-- **透明大页工作区（`S2`）与向量化打包 / 面板错位消融（`S3`）**：① 对工作区启用 `MADV_HUGEPAGE`（通过 `/proc/self/smaps` 确认工作区实际映射为 `2 MiB` 透明大页）后，`v8` 在 `N=1024..2048` 的 L1 DTLB 未命中率下降 `35%–47%`（`35.04%–46.54%`，`2048` 处从 `3.219` 降至 `1.743 /千周期`），L2 DTLB 页表遍历下降 `10%–70%`，但配对吞吐仅变动 `+0.10%` 至 `+0.12%`（`73.33 → 73.41 GFLOPS`）。注意 `MC=128, KC=768` 的完整 `A_c`（`384 KiB`）折合 `96` 个 `4 KiB` 页当量，本身超过了 72 项 L1 DTLB 总容量；`S2` 说明在单位步长顺序微面板扫描下，页表切换延迟已被硬件预取与乱序执行掩盖，大页对端到端吞吐影响很小，无需强依赖宿主大页配置。② 将标量逐元素 `pack_a` 替换为纯 `128-bit SSE` 寄存器内 `4×4` 转置（辅以 4 面板同步流式 `pack_b`）后，AVX-512 在 7 个测试尺寸上 95% 置信区间全部高于零，提速 **`+0.58%` 至 `+1.99%`**（按项目 `±1.0%` 等效带规则判定：`511/512/513` 三点显著占优、`1023/1024` 两点正向跨界未决、`1025/2048` 两点等效），AVX2 提速 **`+0.49%` 至 `+1.69%`**；而继续在相邻微面板间插入 `+64 B` 错位填充（`pad64/simd`）在 AVX-512 上为 `-0.09%` 至 `+0.03%`（全部等效），在 AVX2 `8×8, KC=1024` 下除 `N=513`（`-0.02%` 等效）外其余 6 个尺寸因打破 `32 KiB` 微面板与 `4 KiB` 页边界的整除对齐而回退 **`-1.49%` 至 `-2.03%`**。因此 `v14` 至 `v18` 默认开启 `SSE` 向量化打包、关闭面板间错位填充。
+- **透明大页工作区（`S2`）与向量化打包 / 面板错位消融（`S3`）**：
+  1. 对工作区启用 `MADV_HUGEPAGE`（通过 `/proc/self/smaps` 确认工作区实际映射为 `2 MiB` 透明大页）后，`v8` 在 `N=1024..2048` 的 L1 DTLB 未命中率下降 `35%–47%`（`35.04%–46.54%`，`2048` 处从 `3.219` 降至 `1.743 /千周期`），L2 DTLB 页表遍历下降 `10%–70%`，但配对吞吐仅变动 `+0.10%` 至 `+0.12%`（`73.33 → 73.41 GFLOPS`）。注意 `MC=128, KC=768` 的完整 `A_c`（`384 KiB`）折合 `96` 个 `4 KiB` 页当量，本身超过了 72 项 L1 DTLB 总容量；`S2` 说明在单位步长顺序微面板扫描下，页表切换延迟已被硬件预取与乱序执行掩盖，大页对端到端吞吐影响很小，无需强依赖宿主大页配置。
+  2. 将标量逐元素 `pack_a` 替换为纯 `128-bit SSE` 寄存器内 `4×4` 转置（辅以 4 面板同步流式 `pack_b`）后，AVX-512 在 7 个测试尺寸上 95% 置信区间全部高于零，提速 **`+0.58%` 至 `+1.99%`**（按项目 `±1.0%` 等效带规则判定：`511/512/513` 三点显著占优、`1023/1024` 两点正向跨界未决、`1025/2048` 两点等效），AVX2 提速 **`+0.49%` 至 `+1.69%`**；而继续在相邻微面板间插入 `+64 B` 错位填充（`pad64/simd`）在 AVX-512 上为 `-0.09%` 至 `+0.03%`（全部等效），在 AVX2 `8×8, KC=1024` 下除 `N=513`（`-0.02%` 等效）外其余 6 个尺寸因打破 `32 KiB` 微面板与 `4 KiB` 页边界的整除对齐而回退 **`-1.49%` 至 `-2.03%`**。因此 `v14` 至 `v18` 默认开启 `SSE` 向量化打包、关闭面板间错位填充。
 - **单核 `v14` 免打包 `SUP` 的硬件计数器（PMU）证据与跨 ISA 校验**：本机自动求解器在单核 AVX-512 与纯 AVX2（`SGEMM_JIT_ISA=avx2`）下分别锁定 `6×32 / 126×2048×768`（`J1` 四尺寸集 `{256, 512, 1024, 2048}` 几何平均 `71.88 GFLOPS`，距离线网格最高点 `72.24` 仅 `-0.49%`）与 `6×16 / 126×2048×768`（`70.99 vs 71.55 GFLOPS`，`-0.78%`）。在小尺寸五点配对集 `{32, 48, 64, 96, 128}` 上，`v14`（AVX-512）`SUP` 快路径中位吞吐为 `64.42..74.98 GFLOPS`，较静态打包 `v8` 5 个尺寸全部占优（**`+15.29%` 至 `+59.48%`**），较单线程默认 `openblas` 4 个尺寸占优、1 个尺寸回退（`32/64/96/128` 领先 `+1.34%..+16.13%`，`N=48` 为 `64.42 vs 71.57 GFLOPS`，回退 `-9.99%`）；纯 AVX2 下达 `68.35..74.73 GFLOPS`，较 `openblas_avx2` 5 个尺寸全部占优（**`+23.29%` 至 `+86.39%`**）。按 `2.401 GHz` 锁频中位耗时折算，`N=64 / 128` 的有效算力从 `v8` 的 `23.56 / 27.22` 提升至 **`30.91 / 31.30 FLOP/cycle`（理论峰值的 `96.6% / 97.8%`）**；`perf` PMU 直接采样的**存储队列满停顿（Store Queue Full，`sq_full`）从 `7.86% / 5.34%` 大幅降至 `0.09% / 0.01%`**。在中大留出集与宽 $N$ 瘦矩阵上，`v14` 与静态 `v8 / v7` 持平（非整除边界 `N=513` 凭精确行高微内核超出 `+2.76%` 与 `+1.84%`），并在双 ISA 下全面领先对应的单线程 `openblas` 与 `openblas_avx2`。
 - **多核分阶段网格突破 `KC=512`、`N=1025` 修复与 `N=1056` 静态行块尾差**：多核现代搜参采用分阶段扫描：前 3 张 `Shape × KC` 网格（AVX-512 `{4, 6, 8, 10, 12}×32` 与 AVX2 `{4×8..8×8}`）在所测 `KC ∈ [128, 512]` 内均在 **`KC=512`** 取得最高值；随后固定 `KC=512` 扫描的 7 张多核拓扑 `MC × NC` 网格（`8+0 / 4+4 / 8+2 / 16T`、双 ISA）均在所测上边界 **`NC=1536`** 取得最高值。`jit_solver` 同步升级该解析锚点后（B 套件），`v15@16T` 自动选参几何平均达 **`1048.96 GFLOPS`**（相对固定网格最优 `1051.07`，逐轮配对比值中位数为 `-0.15%`），`N=2048` 规模曲线推升至 **`1152.98 GFLOPS`（峰值 `93.8%`）**；`1T-SUP` 降线程守卫（交叉热力图 `HM17` 实测分界点为 `mt_sup_max_n=64`）把 `16T` 下 `N=32 / 64` 从 `v13` 的 `7.65 / 50.83` 恢复至 **`71.86 / 74.24 GFLOPS`（`9.39× / 1.46×`）**；交界微面板按行平分也把 `N=1025` 从 `919.61` 提升至 **`977.45 GFLOPS`（`+6.29%`）**。与此同时，同为 33 个微面板的满宽对照点 **`N=1056`**（$33 \times 32 = 1056$）暴露了静态切分在硬屏障下的残余损耗：在 A 套件（`KC=256`）同参配对中，`N=1056, MC=16` 共有 `66` 个行块，满足 `num_ic >= 2 * 8`，`v15` 实际执行一维行块静态分配（`row_only_sched`）；由于 `66` 个行块无法被域内 `8` 个线程均分，且落在交界面板行切分点 `r_cut=528` 上下半区的行块有效列宽不同（`16` vs `17` 个微面板），先算完的线程仍被每步两道域内屏障阻塞而空闲等待，导致 `v15` 从 `v13` 的 `1055.44` 回落至 **`988.11 GFLOPS`（`-6.34%`，95% CI `[-6.48%, -6.21%]`）**。在升级至 B 套件（`KC=512`）后，`v15` 在 `N=1056` 为 `991.52 GFLOPS`，这直接引出了下一节取消每步双屏障的 `v16` 动态工作窃取（提升至 `1116.57 GFLOPS`，`+12.64%`）。
 
@@ -353,7 +362,7 @@ int r_hi = jit_row_cut(hi, (size_t)nthreads, M, align_r);
 
 很多初学者尝试去屏障时，直接删去屏障、换成 `#pragma omp for nowait`，结果立刻算出大量错误数值（`NaN` 或随机误差）。这是因为在五层循环里直接删掉屏障会同时触发**三处并发数据竞争**。在 `src/v16_worksteal.c` 中，我们仅保留并行区入口的拓扑/切片就绪同步（跨列窗口时在窗口间汇合），用**三条细粒度原子同步不变量**取代了每个 `pc` 步内部的两道硬屏障：
 
-![取消每 pc 步双屏障的分域异步工作窃取运行时 v16：左上为每 CCD 奇偶双槽位环形缓冲消除相邻 pc 步的 WAR 覆写竞争；右上为 64B 缓存行隔离的微面板三态 Epoch 原子状态机消除 RAW 屏障；底部为完整 ic 行块优先动态队列、task_done 跨步定序与跨 CCD 尾部窃取](res/cpu-gemm-modern/gemm-lockfree-worksteal.svg)
+![分域异步工作窃取运行时 v16：奇偶双槽位缓冲、三态 Epoch 状态机与跨 CCD 尾部窃取](res/cpu-gemm-modern/gemm-lockfree-worksteal.svg)
 
 ### 1. 消除每步 RAW 与 WAR 硬屏障的三条并发不变量
 
@@ -381,7 +390,7 @@ int r_hi = jit_row_cut(hi, (size_t)nthreads, M, align_r);
 - **为什么普通 `volatile int` 不够，必须配对 `memory_order_release` 与 `memory_order_acquire`**：`volatile` 只阻止编译器把读写优化进寄存器，既不禁止编译器重排前后的普通数组写入（如 `jit_ws_pack_one_b_panel` 写 `b_slot`），也不约束 CPU 核内写缓冲（Store Buffer）的刷出顺序。C11 的 `atomic_store_explicit(..., ready_val, memory_order_release)` 建立了一条**单向发布契约**：在此存储之前该线程对 `b_slot` 的全部普通浮点写入，对任何随后通过 `atomic_load_explicit(..., memory_order_acquire)` 读到 `ready_val` 的消费者线程都严格可见；而在 x86-64 的 TSO（Total Store Order）强内存模型下，这对 `release / acquire` 编译出的机器码就是零开销的普通 `mov` 指令（无需昂贵的 `mfence`），既保证了跨架构 C11 语义严谨性，在 x86 上又没有额外栅栏指令惩罚。
 - **什么是伪共享（False Sharing）**：一个 `atomic_int` 只占 `4 B`。如果把 48 个微面板的 `panel_epoch[0..47]` 紧挨着放进普通数组，一条 `64 B` 缓存行里会落入 16 个不同面板的状态。当多个核心并发访问同一条缓存行内的不同面板状态时，某核执行 CAS 获取该缓存行的独占写权限，会使其他仍持有该行副本的核心缓存行失效（Invalidation），引发额外的一致性通信开销。加上 `_Alignas(64)` 后，每个微面板状态独占一条 `64 B` 缓存行，消除了不同面板状态之间的伪共享。
 
-![多核伪共享（False Sharing）示意图（图源：Denis Bakhvalov, Performance Analysis and Tuning on Modern CPUs, 2nd Ed., 2024, Fig. 13.11）：Core 0 与 Core 1 虽各自访问互不重叠的蓝、红变量，但因两者落在同一条 64 B 缓存行内，写入方获取独占权会使另一核心持有的缓存行副本失效](res/cpu-gemm-modern/bakhvalov-fig13-11-false-sharing.png)
+![同一 64 B 缓存行内独立变量引发的多核伪共享（图源：Denis Bakhvalov, 2024, Fig. 13.11）](res/cpu-gemm-modern/bakhvalov-fig13-11-false-sharing.png)
 </details>
 
 #### 不变量三：按域分桶、完整 `ic` 行块优先队列 + `task_done[u]` 跨步定序 + 跨 CCD 窃取
@@ -435,7 +444,7 @@ atomic_store_explicit(&dr->task_done[u], s + 1, memory_order_release);
 2. **本机同频 `8+2` 跨 CCD 不对称核实验（`taskset -c 0-7,8-9`，共 10 物理核）**：`CCD 0` 满配 8 核、`CCD 1` 仅配 2 核（两域算力悬殊 `4 : 1`）。检验按线程占比切分的 `v15` 与动态跨桶窃取的 `v16`、多线程 `OpenBLAS` 的吞吐差异。
 3. **16 核单核背景干扰注入实验（OS Jitter Tail Latency）**：在被测团队内的 `CPU 7` 上固定绑定一个持续运行的算术自旋干扰进程（与工作线程在 `CPU 7` 上竞争调度时间，约各分一半 CPU 份额），其余 15 核空闲，分别运行配对吞吐测试与独立单次调用流（`K=1`），对比双屏障 `v15`、`openblas_zen` 与动态工作窃取 `v16` 的中位吞吐、`p95` 与 **`p99` 尾延迟**。
 
-![CPU 7 单核持续自旋干扰下的 16 核调度机制示意时间线（N=2560，A 套件每批单次调用计时采样，时段长度为机制示意）：上轨 v15 受每步两道域内硬屏障制约，CPU 7 耗时拉长迫使同域 CPU 0..6 每步自旋等待并使 CCD 1 在调用末尾汇合处等待（p99 = 61.08 ms）；下轨 v16 凭奇偶双槽位异步流水与跨 CCD 尾部窃取替慢核分担行块，p99 降至 33.93 ms（降低 44.5%，原值为新值的 1.80 倍）](res/cpu-gemm-modern/gemm-jitter-timeline-v15-vs-v16.svg)
+![CPU 7 持续干扰下双屏障 v15 与工作窃取 v16 的 16 核调度机制示意时间线（N=2560）](res/cpu-gemm-modern/gemm-jitter-timeline-v15-vs-v16.svg)
 
 实测数据从三个维度检验了去每步双屏障工作窃取的效果：
 
@@ -473,7 +482,7 @@ void sgemm_compute_prepacked(int M, int N, int K, const float *A, int lda,
                              float *C, int ldc, const struct sgemm_epilogue *epilogue);
 ```
 
-![非方阵与超 L3 现代负载架构图（v17 与 v18）：左栏展示瘦长矩阵 Split-K + BRGEMM 局部切片并行归约、单趟寄存器内 bias+ReLU 融合及宽 N 瘦 M 零屏障受 DTLB 约束按列直算（Column-SUP）；右栏展示 sgemm_prepack_b 权重持久化、超 64 MiB Victim L3 奇偶蛇形序与四门禁全 K 一趟 vmovntps 绕过 DRAM RFO](res/cpu-gemm-modern/gemm-splitk-prepack-nt.svg)
+![非方阵与超 L3 负载架构（v17 与 v18）：Split-K / Column-SUP 融合与预打包流式写回](res/cpu-gemm-modern/gemm-splitk-prepack-nt.svg)
 
 下面把上图中四项现代技术的物理判据和实现要点逐一拆解。
 
@@ -494,10 +503,10 @@ $$
 满足判据（且至少 `2` 片局部缓冲 `SPLITK_C` 不超过 `16 MiB` 工作区上限）时，`v17`（`omp_brgemm_splitk`）自适应选定切分数 $S_K \in [2, 16]$，将深度 $[0, K)$ 切成 $S_K$ 段互不干扰的切片：
 
 1. **按 `(s, tile_n)` 列带分组消除重复 `pack_b` 与无锁 `C_part[s]` 写入**：从 `64 B` 对齐工作区 `SPLITK_C` 中划出 $S_K$ 张局部输出切片 `C_part[0 .. S_K-1]`（当 $M N \le 65536$ 时单张切片不超过 `256 KiB`，常驻 L2/L3 缓存）。只要 $\lceil M / m_r \rceil \le 16$ 且 $S_K \cdot \lceil N / n_r \rceil \ge 2T$，调度器就将该列带下的全部行微块合并为一个 `(s, tile_n)` 组合任务：认领该任务的线程**仅打包唯一 1 次 `B` 列面板（`1.00×` 零冗余）**便连续扫完所有行微块，并在同切片相邻列任务间复用 L2 内的 `A` 缓冲，全程零锁、零原子加冲突。
-2. **纯 C11 JIT 生成 `BRGEMM` 跨块连续累加原语**：`jit_emit_brgemm_kernel` 生成接收微面板指针数组 `(a_batch[], b_batch[], depths[], batch_len)` 的 JIT 微内核（单批次上限满足 `A_batch + B_batch ≤ 512 KiB` 以驻留私有 L2）。机器码内部直接循环消费多段 $K$ 子面板，**累加器寄存器（如 `8×32` 下的 `zmm0..15`，上限 `zmm0..23`）全程留在寄存器里不中途写回内存**，算完本批深度才写回 `C_part[s]`。而在不触发瘦矩阵分支的常规大中型矩阵上，A 套件的补丁前对照实验（`exp17/square`，当时 `KC=256`）表明：若强行将 `2·KC` 合并批次并加回批次间同步屏障，反而会因屏障等待较无步间屏障的 `v16` 回落 `4.46%–9.77%`；因此 `v17` 在常规二维矩阵上直接复用 `v16` 的双槽位动态工作窃取引擎，B 套件（`KC=512`）实测 4 个方阵点估计与 `v16` 均在 `±0.04%` 内等效（`N=2048` 达 `1161.06 GFLOPS`）。
+2. **纯 C11 JIT 生成 `BRGEMM` 跨块连续累加原语**：`jit_emit_brgemm_kernel` 生成接收微面板指针数组 `(a_batch[], b_batch[], depths[], batch_len)` 的 JIT 微内核（单批次上限满足 `A_batch + B_batch ≤ 512 KiB` 以驻留私有 L2）。机器码内部直接循环消费多段 $K$ 子面板，**累加器寄存器（如 `8×32` 下的 `zmm0..15`，上限 `zmm0..23`；下图原论文按列主序示意）全程留在寄存器里不中途写回内存**，算完本批深度才写回 `C_part[s]`。而在不触发瘦矩阵分支的常规大中型矩阵上，A 套件的补丁前对照实验（`exp17/square`，当时 `KC=256`）表明：若强行将 `2·KC` 合并批次并加回批次间同步屏障，反而会因屏障等待较无步间屏障的 `v16` 回落 `4.46%–9.77%`；因此 `v17` 在常规二维矩阵上直接复用 `v16` 的双槽位动态工作窃取引擎，B 套件（`KC=512`）实测 4 个方阵点估计与 `v16` 均在 `±0.04%` 内等效（`N=2048` 达 `1161.06 GFLOPS`）。
 3. **单趟向量化归约融合后处理**：一道并行区屏障后，16 个核心按行（$M \ge T$）或按列（极瘦 $M < T$）均分 $C$，调用 `target("avx512f")` / `target("avx2,no-avx512f")` 向量化归约函数顺序累加 `C_part[0 .. S_K-1]`，并在写回最终 $C$ 前一步完成 `alpha / beta / bias / ReLU` 融合。
 
-![批量归约矩阵乘（BRGEMM）原理论文示意图（图源：Georganas et al., High-Performance Deep Learning via a Single Building Block, arXiv:1906.06440, 2019, Fig. 2）：左半（a）将多对非相邻子块乘积在同组累加器中一次归约为 C_j，省去子块间反复写回内存；右半（b）为 32 个向量寄存器下的外积微内核寄存器分配（注：原图按列主序画向量加载 A 当前子列并广播 B 当前子行中的 6 个标量至 6 个寄存器，本文行主序 JIT 微内核对偶地加载 2 条 B 向量并逐行广播 A 标量更新 zmm0..15/23）](res/cpu-gemm-modern/georganas2019-brgemm-fig2.png)
+![批量归约矩阵乘（BRGEMM）跨子块累加与外积寄存器分配（图源：Georganas et al., 2019, Fig. 2）](res/cpu-gemm-modern/georganas2019-brgemm-fig2.png)
 
 <details>
 <summary>补充说明：为什么 Split-K 采用独立切片缓冲 C_part[s] 归约，而不用原子浮点加法直写 C</summary>
@@ -539,7 +548,7 @@ $$
 
 **第二类（`Split-K` 深度并行路径）与第三类（`Column-SUP` 热子列带就地融合）**：当命中 `Split-K` 时，后处理融合在最后一道 `C_part[0 .. S_K-1]` 向量化归约写回最终 $C$ 前一步完成；而当命中免打包 `Column-SUP` 路径（例如 `16T` 融合基准中的瘦矩阵 `16×4096×4096`，满足 `alpha=1, beta=0, M=16≤18`）时，每个核先调用 `uk->sup` 算完当前子列带（`16×256`，仅 **`16 KiB`**）的全深度乘积，紧接着在核内调用 `jit_mt_apply_band_epilogue` 对仍留在核内近端私有 L1d/L2 缓存中的这 `16 KiB` 热子带就地完成 `bias + ReLU` 读写（注：因行跨度 `16 KiB` 为 `4 KiB` 倍数，16 行在 8 路 L1d 中存在同组映射，溢出部分由 `1 MiB` 私有 L2 承接），既保留了 `Column-SUP` 免除 `64 MiB` `pack_b` 带来的收益，又省去了全矩阵写完后再跨核重扫整张 `256 KiB` $C$ 与二次并行同步（实测跨进程中位 `750.7 GFLOPS` 对比两趟 `openblas_zen` 的 `146.1 GFLOPS`，整体路径跨进程配对加速比为 `5.09×`）。
 
-![未融合全矩阵两趟扫描基线与 v17 三条就近后处理（Epilogue）融合路径对比：左栏两趟方案写满整张 C 驱逐近端缓存后需二次跨核重读重写（β=0 下产生约 3 倍 C 逻辑访问流量，16×4096×4096 两趟 Zen 基线中位 146.1 GFLOPS）；右栏按矩阵形状分别在 BRGEMM 末趟寄存器内（免额外遍历 C）、Split-K 局部切片 SIMD 归约写回前或 Column-SUP 核内 16 KiB L1d/L2 热子带上一步完成 bias + ReLU 融合（整体路径达 750.7 GFLOPS，配对加速 5.09 倍）](res/cpu-gemm-modern/gemm-epilogue-fusion-paths.svg)
+![未融合两趟全矩阵扫描基线与 v17 三条就近后处理（Epilogue）融合路径对比](res/cpu-gemm-modern/gemm-epilogue-fusion-paths.svg)
 
 ### 3. 静态权重预打包、Victim L3 蛇形遍历与四门禁流式写回（`v18`）
 
@@ -566,7 +575,7 @@ $$
 
 x86 提供了经核内写合并缓冲（Write-Combining Buffer, WCB）合并流式写出的**非临时存储指令 `vmovntps`**（Non-Temporal Store）；在目标行未驻留缓存且整条 `64 B` 缓存行连续写满的理想条件下，能避免常规写分配读取，将冷 $C$ 相关的主存流量从约 $8 M N$ 降至约 **$4 M N$ 字节**，并减少对数据缓存的污染（下文实验验证了该门禁路径的触发与端到端性能，未直接采集内存控制器上的物理 RFO 字节计数）。
 
-![AMD Zen 4 核内加载存储单元（LSU）与写合并缓冲（Write Combining Buffer）官方硬件框图（图源：AMD Software Optimization Guide for the AMD Zen4 Microarchitecture, Publication 57647, Fig. 7）：常规向量存储写入中间 32 KB L1 数据缓存并在未命中时执行写分配填充；非临时流式写 vmovntps 则可经最右侧 Retired Store Buffer 进入 Write Combining Buffer 合并后向下级存储通路写出，避免常规 L1d 写分配](res/cpu-gemm-modern/amd-zen4-sog-fig7-lsu-wcb.png)
+![AMD Zen 4 核内加载存储单元（LSU）与写合并缓冲（WCB）框图（图源：AMD Zen 4 SOG, Fig. 7）](res/cpu-gemm-modern/amd-zen4-sog-fig7-lsu-wcb.png)
 
 不过直接无条件替换为 `vmovntps` 往往会导致性能下降 `10%` 以上甚至对齐异常，因为 `vmovntps` 有两项极易被违背的硬件前提：
 
@@ -654,11 +663,11 @@ sudo ./scripts/restore_env.sh
 
 - **延展至 `BF16 / INT8` 点积指令（`AVX512-BF16`、`AVX512-VNNI / AVX-VNNI`）**：x86 的 `vdpbf16ps`（对相邻成对 `BF16` 做点积并累加到 `FP32` 向量寄存器）与 `vpdpbusd`（对 4 对无符号与有符号 8 位整数 `u8 × s8` 做点积并直接累加到 `i32` 寄存器，512-bit `AVX512-VNNI` 与 VEX 编码 128/256-bit `AVX-VNNI` 共享该语义）同样采用向量外积寄存器累加结构。迁移时可复用外层缓存分块与多核调度骨架，重点改造两处：一是将 `pack_a / pack_b` 从单元素排布改为 **K-pair（每 2 个 `BF16` 组合为 `32-bit`）或 K-quad（每 4 个 8-bit 元素组合为 `32-bit` 的 VNNI 交错布局，并对非对齐 `K` 尾步补零）**；二是在 `jit_x86.c` 中替换为对应点积指令，并处理有符号/无符号零点偏移、反量化缩放后处理与寄存器配比。
 
-![x86 VNNI 低精度四元组点积指令示意图（图源：Intel 64 and IA-32 Architectures Optimization Reference Manual, Vol. 1, Fig. 8-1）：512-bit AVX512-VNNI 的 VPDPBUSD 将每组相邻 4 对 u8×s8 元素（K-quad 交错排布）的乘积求和并直接累加至 i32 目标寄存器，省去传统 VPMADDUBSW（带 16 位有符号饱和）+ VPMADDWD + VPADDD 多指令序列](res/cpu-gemm-modern/intel-opt-fig8-1-vpdpbusd.png)
+![x86 VNNI 四元组点积指令 VPDPBUSD 数据通路（图源：Intel Optimization Manual, Fig. 8-1）](res/cpu-gemm-modern/intel-opt-fig8-1-vpdpbusd.png)
 
 - **延伸至二维矩阵块指令（Intel `AMX` / ARM `SME`）**：在配备二维矩阵块寄存器（如 Intel `AMX` 的 8 个 `1 KiB` `TMM0–TMM7` Tile 寄存器，单条 `tdpbf16ps` 完成 `16×32 × 32×16` 矩阵块乘加）的架构上，硬件接管了最内层的二维外积阵列（需围绕 `8` 个 Tile 寄存器、Tile 形状配置块 `LDTILECFG`、单 Tile 最多 `16` 行 × 每行最多 `64 B` 有效载荷及内存行跨度 `stride` 参数重新设计微内核），而外层的 **L2/L3 缓存分块容量建模、VNNI/Tile 权重预打包、多核 CCD/NUMA 缓存域隔离、分桶动态工作窃取、`Split-K` 深度并行以及写回前的后处理融合**，依然可以沿用本文建立的分析方法与运行时结构。
 
-![从一维 SIMD 向量外积微内核到二维矩阵块（Intel AMX Tile）微内核的寄存器组织演进（图源：Georganas et al., Tensor Processing Primitives, Frontiers in Applied Mathematics and Statistics 2022 / arXiv:2104.05755v4 扩展版, Fig. 2）：左、中分别为 32 向量寄存器（AVX-512）与 16 向量寄存器（AVX2）的一维向量外积累加阵列；右为 Intel AMX 的 8 个二维 Tile 寄存器实例（Tile 0..3 驻留输出子矩阵累加器，Tile 4..5 与 Tile 6..7 分别装载 A、B 二维子面板）](res/cpu-gemm-modern/georganas2021-tpp-fig2-simd-vs-amx.png)
+![一维 SIMD 外积与二维矩阵块（Intel AMX Tile）寄存器组织（图源：Georganas et al., TPP 2022, Fig. 2）](res/cpu-gemm-modern/georganas2021-tpp-fig2-simd-vs-amx.png)
 
 ## 参考文献
 

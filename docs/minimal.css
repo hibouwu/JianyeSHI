@@ -476,6 +476,15 @@ a:hover .arrow {
   margin-top: 6px;
 }
 
+.article-body li > ul,
+.article-body li > ol {
+  margin: 6px 0 6px;
+}
+
+.article-body li > p {
+  margin: 6px 0 0;
+}
+
 .article-body a {
   color: var(--n-10);
   text-decoration: underline;

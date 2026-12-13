@@ -12,7 +12,7 @@ const topicsOutDir = path.join(docsDir, 'topics');
 
 const SITE_URL = 'https://hibouwu.github.io/JianyeSHI';
 const EMAIL = 'shijianye201908@163.com';
-const CSS_VERSION = '20261210-details';
+const CSS_VERSION = '20261213-nested-lists';
 const ICON_VERSION = '20260812';
 const TOP_NOTE = 'Systems · Compilers · Architecture';
 const GENERATED_COMMENT =
@@ -294,6 +294,18 @@ function extractHtmlWidget(relSrc) {
   return `<div class="article-widget">\n${styles ? `${styles}\n` : ''}${bodyInner}\n</div>`;
 }
 
+function leadingSpaces(line) {
+  return line.match(/^ */)[0].length;
+}
+
+function matchListItem(line) {
+  const ul = line.match(/^([ ]*)[-*]\s+(.*)$/);
+  if (ul) return { indent: ul[1].length, tag: 'ul', text: ul[2] };
+  const ol = line.match(/^([ ]*)\d+\.\s+(.*)$/);
+  if (ol) return { indent: ol[1].length, tag: 'ol', text: ol[2] };
+  return null;
+}
+
 function renderMarkdown(md, state = { hasMath: false }) {
   const lines = md.replace(/\r\n/g, '\n').split('\n');
   const blocks = [];
@@ -396,25 +408,49 @@ function renderMarkdown(md, state = { hasMath: false }) {
       continue;
     }
 
-    // Unordered list
-    if (/^\s*[-*]\s+/.test(line)) {
+    // Unordered / ordered list, nested by indentation (child blocks indented >= 2 spaces)
+    const listItem = matchListItem(line);
+    if (listItem) {
+      const { indent: baseIndent, tag } = listItem;
+      const childIndent = baseIndent + 2;
       const items = [];
-      while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
-        items.push(`<li>${renderInline(lines[i].replace(/^\s*[-*]\s+/, ''), state)}</li>`);
+      while (i < lines.length) {
+        const item = matchListItem(lines[i]);
+        if (!item || item.indent !== baseIndent || item.tag !== tag) break;
+        const headHtml = renderInline(item.text, state);
         i += 1;
-      }
-      blocks.push(`<ul>\n${items.join('\n')}\n</ul>`);
-      continue;
-    }
 
-    // Ordered list
-    if (/^\s*\d+\.\s+/.test(line)) {
-      const items = [];
-      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
-        items.push(`<li>${renderInline(lines[i].replace(/^\s*\d+\.\s+/, ''), state)}</li>`);
-        i += 1;
+        const childRawLines = [];
+        while (i < lines.length) {
+          if (lines[i].trim()) {
+            if (leadingSpaces(lines[i]) < childIndent) break;
+            childRawLines.push(lines[i]);
+            i += 1;
+            continue;
+          }
+          // Blank line: keep it only if the next non-blank line still belongs to this item.
+          let k = i + 1;
+          while (k < lines.length && !lines[k].trim()) k += 1;
+          if (k < lines.length && leadingSpaces(lines[k]) >= childIndent) {
+            childRawLines.push(lines[i]);
+            i += 1;
+            continue;
+          }
+          break;
+        }
+
+        if (childRawLines.length) {
+          const strip = Math.min(...childRawLines.filter((l) => l.trim()).map(leadingSpaces));
+          const dedentedChildMd = childRawLines
+            .map((l) => l.replace(new RegExp(`^ {0,${strip}}`), ''))
+            .join('\n');
+          const childRes = renderMarkdown(dedentedChildMd, state);
+          items.push(`<li>${headHtml}\n${childRes.html}</li>`);
+        } else {
+          items.push(`<li>${headHtml}</li>`);
+        }
       }
-      blocks.push(`<ol>\n${items.join('\n')}\n</ol>`);
+      blocks.push(`<${tag}>\n${items.join('\n')}\n</${tag}>`);
       continue;
     }
 
@@ -482,8 +518,7 @@ function renderMarkdown(md, state = { hasMath: false }) {
       !/^\s*\$\$/.test(lines[i]) &&
       !/^#{1,4}\s+/.test(lines[i]) &&
       !/^\s*>\s?/.test(lines[i]) &&
-      !/^\s*[-*]\s+/.test(lines[i]) &&
-      !/^\s*\d+\.\s+/.test(lines[i]) &&
+      !matchListItem(lines[i]) &&
       !/^\s*(?:---|\*\*\*)\s*$/.test(lines[i]) &&
       !/^\s*<details(?:\s+open)?>\s*$/i.test(lines[i]) &&
       !/^!\[[^\]]*\]\([^)\s]+\)\s*$/.test(lines[i])

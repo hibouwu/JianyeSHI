@@ -36,6 +36,17 @@ for (const expectedPost of [
   'posts/cpu-gemm-modern-fr.html',
 ]) {
   assert.ok(postPages.includes(expectedPost), `Missing expected generated post page ${expectedPost}`);
+
+  // Nested ordered sub-lists (indented `  1.` under a `- ` item) must render inside the parent <li>.
+  const postHtml = fs.readFileSync(path.join(docs, expectedPost), 'utf8');
+  assert.ok(/<li>[\s\S]*?<ol>\n<li>/.test(postHtml), `${expectedPost}: expected nested ordered sub-list`);
+  assert.ok(
+    /<li>(?:(?!<\/li>)[\s\S])*?\n<ol>\n<li>/.test(postHtml),
+    `${expectedPost}: expected <ol> nested inside an unclosed parent <li>`,
+  );
+  assert.ok(!postHtml.includes('<li>①'), `${expectedPost}: leftover circled numbering inside <li>`);
+  assert.ok(!/<li>\(1\)/.test(postHtml), `${expectedPost}: leftover (1) numbering inside <li>`);
+  assert.ok(!postHtml.includes('1. ①'), `${expectedPost}: double numbering "1. ①"`);
 }
 assert.equal(topicPages.length, topicIds.length * 3, `Expected ${topicIds.length * 3} topic pages in docs/topics/`);
 assert.ok(fs.existsSync(path.join(docs, 'res', 'cv.pdf')), 'Missing public CV docs/res/cv.pdf');

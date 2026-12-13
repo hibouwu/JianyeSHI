@@ -11,7 +11,7 @@
   <link rel="icon" href="../favicon.ico?v=20260812" sizes="any">
   <link rel="icon" type="image/png" href="../favicon.png?v=20260812" sizes="512x512">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=20260812">
-  <link rel="stylesheet" href="../minimal.css?v=20261210-details">
+  <link rel="stylesheet" href="../minimal.css?v=20261213-nested-lists">
   <script defer src="../analytics.js"></script>
   <link rel="alternate" type="application/atom+xml" title="石健晔 · 中文" href="../feed.xml">
   <link rel="alternate" type="application/atom+xml" title="Jianye Shi · English" href="../feed-en.xml">
@@ -413,13 +413,15 @@
 
 <h2>Step 4: GotoBLAS Five-Loop Nest and Micropanel Packing v4 (<code>avx2_gotoblas_pack</code>)</h2>
 
-<p>In <code>v3</code> (<code>BS=256</code>), the three active submatrices total <code>768 KiB</code> and already achieve a <code>99.5%</code> hit rate in the <code>1 MiB</code> private L2. The data is already in L2; the slowdown comes from a layout mismatch between row-major matrices and the <code>p</code>-major traversal order of the <code>8×8</code> microkernel. GotoBLAS [1] and BLIS [2] fix this by packing active tiles into <code>64 B</code>-aligned 1D contiguous buffers before entering the microkernel: <code>pack_a</code> performs an <code>8 × depth</code> local transpose (<code>P_A[p * 8 + r] = A_r(r, p)</code>) so the 8 scalars broadcast at step <code>p</code> sit contiguously in <code>32 B</code>; <code>pack_b</code> extracts 8 columns per row into contiguous <code>32 B</code> slices (<code>P_B[p * 8 + j] = B_r(p, j)</code>), zero-padding edges smaller than 8 rows or 8 columns with <code>0.0f</code>.</p>
+<p>In <code>v3</code> (<code>BS=256</code>), the three active submatrices total <code>768 KiB</code> and already reach a <code>99.5%</code> hit rate in the <code>1 MiB</code> private L2. The data is already in L2; the slowdown comes from how scattered those elements sit in the original matrices. Each step <code>p</code> of the <code>8×8</code> microkernel reads 8 values from the current column of <code>A</code> and 8 values from the current row of <code>B</code>. In a row-major matrix, however, adjacent rows are <code>N</code> elements apart (at <code>N=1024</code>, a single row step jumps <code>4 KiB</code>, one full memory page), so the microkernel hops across rows and pages on every step.</p>
 
-<p>Copying data that already exists in the original matrices pays off by amortizing <span class="math-inline">\(O(N^2)\)</span> copy traffic over <span class="math-inline">\(O(N^3)\)</span> microkernel reads. Under <code>v4</code>'s chosen <code>NC=2048</code>, whenever <span class="math-inline">\(N \le 2048\)</span>, every element of <code>A</code> and <code>B</code> is packed once, then read sequentially at <code>+32 B</code> strides <span class="math-inline">\(N / 8\)</span> times across all paired microkernels (ratio of pack writes : microkernel reads : FLOPs <span class="math-inline">\(= 1 : N/8 : N\)</span>). At <code>N=1024</code>, each micropanel is packed once and reused <code>128</code> times, so copy writes are just <code>0.78%</code> of microkernel read volume (on-core cache packing takes ~<code>0.5 ms</code> while avoiding 128 passes of cross-page DTLB misses and set conflicts, cutting total runtime from <code>55.4 ms</code> to <code>35.6 ms</code>). Conversely, on tiny matrices like <code>N=64</code> (all three matrices fit in <code>48 KiB</code>, or <code>12</code> pages), there are no cross-page misses or set conflicts, each element is reused only <code>8</code> times, and packing drops throughput by roughly 20%.</p>
+<p>GotoBLAS [1] and BLIS [2] solve this with <strong>packing</strong>: before entering the microkernel, the active subblocks are rearranged in <code>p</code>-step consumption order into two <code>64 B</code>-aligned 1D contiguous micropanels (<code>P_A</code> and <code>P_B</code> below). <code>pack_a</code> extracts the 8 row elements of <code>A</code> broadcast at the same step into a contiguous <code>32 B</code> slice, while <code>pack_b</code> places the 8 column elements of <code>B</code> loaded at the same step right behind one another in <code>32 B</code> and pads incomplete matrix edges (&lt; 8 rows or columns) with <code>0.0f</code>. Once packed, the microkernel neither strides by <code>N</code> nor falls back to scalar loops on edge tiles; both pointers simply advance by 8 floats (<code>+32 B</code>) per step along contiguous memory.</p>
+
+<p>Why does making an extra copy of existing matrix entries run faster? Because we <strong>copy once and stream sequentially over a hundred times</strong>. Take <code>N=1024</code> (under <code>v4</code>'s <code>NC=2048</code>, all of <code>A</code> and <code>B</code> are packed only once): after 8 columns of <code>B</code> are packed into a contiguous micropanel, that panel pairs sequentially with all <span class="math-inline">\(1024 / 8 = 128\)</span> row blocks of <code>A</code> from top to bottom (and each micropanel of <code>A</code> likewise pairs with 128 column blocks of <code>B</code>). The scattered cross-page read cost is paid <code>1</code> time during packing in exchange for <code>128</code> sequential passes inside the microkernel. Packing writes amount to less than <code>0.8%</code> of microkernel read volume (on-core cache copying takes about <code>0.5 ms</code> and avoids 128 passes of DTLB misses and cache set conflicts, which reduces total runtime from <code>55.4 ms</code> to <code>35.6 ms</code>). Conversely, on tiny matrices such as <code>N=64</code>, all three matrices occupy <code>48 KiB</code> (<code>12</code> pages) with no cross-page misses or set conflicts, and each packed element is reused only <code>8</code> times, so the extra copy reduces throughput by roughly 20%.</p>
 
 <figure class="article-figure">
-  <img src="res/cpu-gemm/blis-5loop-mmbp-official.png" alt="Classic GotoBLAS and BLIS five-loop nest and zig-zag micropanel packing diagram (Source: Field G. Van Zee, official BLIS architecture diagram mmbp_algorithm_color, from Goto &amp; van de Geijn 2008 and Van Zee &amp; van de Geijn 2015): 5th..1st loops from outside in correspond to jc → pc → ic → jr → ir in our code; Pack B_p → B̃_p loads into L3 (pack_b writing workspace b / B_c), Pack A_i → Ã_i loads into L2 (pack_a writing workspace a / A_c), zig-zag arrows indicate reduction-step-major contiguous layout within micropanels, and the inner loop streams each k_c × n_r micropanel B_r from B̃_p = B_c through L1d into register accumulators. Note: the original diagram uses column-major vertical vectors and horizontal scalars; our row-major C implementation symmetrically vectorizes B_r across columns n_r and broadcasts A_r per row" loading="lazy">
-  <figcaption>Classic GotoBLAS and BLIS five-loop nest and zig-zag micropanel packing diagram (Source: Field G. Van Zee, official BLIS architecture diagram mmbp_algorithm_color, from Goto &amp; van de Geijn 2008 and Van Zee &amp; van de Geijn 2015): 5th..1st loops from outside in correspond to jc → pc → ic → jr → ir in our code; Pack B_p → B̃_p loads into L3 (pack_b writing workspace b / B_c), Pack A_i → Ã_i loads into L2 (pack_a writing workspace a / A_c), zig-zag arrows indicate reduction-step-major contiguous layout within micropanels, and the inner loop streams each k_c × n_r micropanel B_r from B̃_p = B_c through L1d into register accumulators. Note: the original diagram uses column-major vertical vectors and horizontal scalars; our row-major C implementation symmetrically vectorizes B_r across columns n_r and broadcasts A_r per row</figcaption>
+  <img src="res/cpu-gemm/blis-5loop-mmbp-official.png" alt="GotoBLAS / BLIS five-loop nest and micropanel packing layout (source: Van Zee &amp; van de Geijn, 2015)" loading="lazy">
+  <figcaption>GotoBLAS / BLIS five-loop nest and micropanel packing layout (source: Van Zee &amp; van de Geijn, 2015)</figcaption>
 </figure>
 
 <details class="article-details">
@@ -445,8 +447,8 @@
 </ul>
 
 <figure class="article-figure">
-  <img src="res/cpu-gemm/gemm-v4-gotoblas.svg" alt="Mapping of our row-major v4 implementation to persistent workspaces and edge clipping: outer jc → pc → ic slice A_c and B_c; middle layer writes persistent L2 buffer a and L3 buffer b streaming through L1d; bottom feeds 64 B-aligned P_A and P_B streams into the 8×8 microkernel and clips tails through stack buffer edge" loading="lazy">
-  <figcaption>Mapping of our row-major v4 implementation to persistent workspaces and edge clipping: outer jc → pc → ic slice A_c and B_c; middle layer writes persistent L2 buffer a and L3 buffer b streaming through L1d; bottom feeds 64 B-aligned P_A and P_B streams into the 8×8 microkernel and clips tails through stack buffer edge</figcaption>
+  <img src="res/cpu-gemm/gemm-v4-gotoblas.svg" alt="Persistent workspace cache residency and stack-buffer edge clipping in row-major v4" loading="lazy">
+  <figcaption>Persistent workspace cache residency and stack-buffer edge clipping in row-major v4</figcaption>
 </figure>
 
 <ul>
@@ -457,7 +459,7 @@
 
 <p>Packing cannot copy all of <code>A</code> and <code>B</code> once up front: extra memory would grow as <span class="math-inline">\(O(N^2)\)</span>, and by the time packing finished the end of the matrices, early micropanels would already be evicted from cache to DRAM, forcing the microkernel to re-read them from main memory. Tiles must be packed on demand so data written into a cache level completes all its reuse before leaving that level [1, 2, 3].</p>
 
-<p>Following the BLIS five-loop diagram above from the inside out across cache levels yields two persistent thread-local workspaces (<code>a</code> and <code>b</code>, grown on high-water mark to avoid repeated <code>malloc/free</code>) and five loops:</p>
+<p>Following the BLIS five-loop diagram above (drawn in column-major convention; our row-major C code symmetrically vectorizes <span class="math-inline">\(B_r\)</span> across columns and broadcasts <span class="math-inline">\(A_r\)</span> per row) from the inside out across cache levels yields two persistent thread-local workspaces (<code>a</code> and <code>b</code>, grown on high-water mark to avoid repeated <code>malloc/free</code>) and five loops:</p>
 
 <ul>
 <li><strong>Inner two macrokernel loops (<code>jr → ir</code>)</strong>: Innermost <code>ir</code> (step <code>MR=8</code>) pins one right micropanel <span class="math-inline">\(B_r\)</span> in near cache and sweeps across the micropanels <span class="math-inline">\(A_r\)</span> of left macroblock <span class="math-inline">\(A_c\)</span>. Outer <code>jr</code> (step <code>NR=8</code>) keeps <span class="math-inline">\(A_c\)</span> (<span class="math-inline">\(\text{MC} \times \text{KC}\)</span>, <code>packed_A</code>) resident in the <code>1 MiB</code> private L2 for repeated reads while streaming one <span class="math-inline">\(B_r\)</span> per round from the <code>32 MiB</code> L3 macroblock <span class="math-inline">\(B_c\)</span> (<code>packed_B</code>). Swapping <code>ir</code> and <code>jr</code> would sweep the larger <span class="math-inline">\(B_c\)</span> every pass and thrash private L2.</li>
@@ -1370,50 +1372,28 @@
 
 <p>Median throughput across all 10 tested matrix sizes (GFLOPS, cross-process median):</p>
 
-<table>
-<thead><tr><th>Version</th><th>N=64</th><th>N=128</th><th>N=256</th><th>N=511</th><th>N=512</th><th>N=513</th><th>N=1023</th><th>N=1024</th><th>N=1025</th><th>N=2048</th></tr></thead>
-<tbody>
-<tr><td><code>v0</code></td><td>2.63</td><td>2.10</td><td>1.60</td><td>1.67</td><td>0.60</td><td>1.66</td><td>1.24</td><td>0.25</td><td>1.24</td><td>0.20</td></tr>
-<tr><td><code>v1</code></td><td>4.43</td><td>4.51</td><td>4.53</td><td>4.39</td><td>4.41</td><td>4.41</td><td>4.38</td><td>4.40</td><td>4.38</td><td>4.39</td></tr>
-<tr><td><code>v2</code></td><td>4.43</td><td>4.51</td><td>4.54</td><td>4.37</td><td>4.52</td><td>4.43</td><td>4.44</td><td>4.49</td><td>4.45</td><td>4.47</td></tr>
-<tr><td><code>v2b</code></td><td>28.16</td><td>32.87</td><td>36.51</td><td>21.86</td><td>32.75</td><td>20.23</td><td>20.40</td><td>30.60</td><td>19.56</td><td>30.12</td></tr>
-<tr><td><code>v3</code></td><td>60.17</td><td>61.39</td><td>58.62</td><td>26.18</td><td>51.53</td><td>40.12</td><td>24.08</td><td>38.74</td><td>33.21</td><td>38.46</td></tr>
-<tr><td><code>v4</code></td><td>48.35</td><td>55.19</td><td>59.81</td><td>60.70</td><td>60.77</td><td>58.54</td><td>60.95</td><td>60.25</td><td>60.02</td><td>61.31</td></tr>
-<tr><td><code>openblas_avx2</code></td><td>49.46</td><td>59.00</td><td>66.31</td><td>66.95</td><td>69.97</td><td>68.43</td><td>70.03</td><td>72.09</td><td>70.74</td><td>72.84</td></tr>
-<tr><td><code>openblas</code></td><td>73.30</td><td>64.45</td><td>67.45</td><td>65.81</td><td>68.61</td><td>67.02</td><td>66.88</td><td>68.97</td><td>67.38</td><td>69.74</td></tr>
-</tbody>
-</table>
+<figure class="article-figure">
+  <img src="res/cpu-gemm/data-wave1-throughput-en.svg" alt="Median throughput across all 10 tested sizes for v0 through v4 and both 1T OpenBLAS baselines at 2.401 GHz" loading="lazy">
+  <figcaption>Median throughput across all 10 tested sizes for v0 through v4 and both 1T OpenBLAS baselines at 2.401 GHz</figcaption>
+</figure>
 
 <p>Note: Configurations are <code>v0 naive</code>, <code>v1 ikj_scalar</code>, <code>v2/v2b/v3 (BS=256)</code>, <code>v4 (8×8, MC=128, NC=2048, KC=768)</code>, plus 1T <code>openblas_avx2</code> (<code>Zen</code> AVX2) and <code>openblas</code> (<code>Cooperlake</code> AVX-512). <code>openblas_avx2</code> comes from a supplementary batch interleaved in the same processes with <code>v4</code> and <code>openblas</code>, with &lt;=<code>1.4%</code> run-to-run variation at matched sizes.</p>
 
 <p>Key PMU counters at <code>N=1024</code> (<code>N=1023</code> in parentheses):</p>
 
-<table>
-<thead><tr><th>Version</th><th>IPC</th><th>Effective FLOP/cycle</th><th>L1d Demand Miss Rate</th><th>L1 DTLB Misses / 1K cyc</th><th>Load Queue Full</th><th>FP Reg File Full</th></tr></thead>
-<tbody>
-<tr><td><code>v0</code></td><td>0.36 (1.84)</td><td>0.10 (0.52)</td><td>50.0% (30.7%)</td><td>55.0 (278)</td><td>29.2% (1.71%)</td><td>71.5% (72.2%)</td></tr>
-<tr><td><code>v1</code></td><td>5.58 (5.55)</td><td>1.83 (1.82)</td><td>2.34% (2.25%)</td><td>0.93 (0.93)</td><td>10.9% (11.9%)</td><td>0.02% (0.02%)</td></tr>
-<tr><td><code>v2</code></td><td>5.70 (5.64)</td><td>1.86 (1.84)</td><td>3.14% (3.29%)</td><td>3.75 (3.72)</td><td>20.0% (17.5%)</td><td>0.02% (0.02%)</td></tr>
-<tr><td><code>v2b</code></td><td>3.18 (2.27)</td><td>12.7 (8.67)</td><td>31.2% (31.3%)</td><td>25.6 (17.5)</td><td>40.7% (57.1%)</td><td>0.02% (0.03%)</td></tr>
-<tr><td><code>v3</code></td><td>3.31 (2.47)</td><td>15.9 (9.99)</td><td>10.3% (19.1%)</td><td>136 (155)</td><td>2.71% (2.39%)</td><td>42.9% (58.0%)</td></tr>
-<tr><td><code>v4</code></td><td>4.27 (4.33)</td><td>25.0 (25.3)</td><td>1.14% (1.12%)</td><td>13.3 (7.39)</td><td>24.1% (24.3%)</td><td>4.47% (3.87%)</td></tr>
-<tr><td><code>openblas_avx2</code></td><td>3.86 (3.80)</td><td>30.1 (29.2)</td><td>0.59% (0.63%)</td><td>1.99 (1.85)</td><td>0.54% (0.56%)</td><td>33.0% (33.8%)</td></tr>
-<tr><td><code>openblas</code></td><td>1.89 (1.86)</td><td>28.7 (27.7)</td><td>2.56% (3.30%)</td><td>2.29 (2.31)</td><td>0.02% (0.10%)</td><td>52.8% (51.5%)</td></tr>
-</tbody>
-</table>
+<figure class="article-figure">
+  <img src="res/cpu-gemm/data-wave1-pmu-en.svg" alt="Six microarchitectural PMU counters across versions at N=1024 (top bar) and N=1023 (lower bar)" loading="lazy">
+  <figcaption>Six microarchitectural PMU counters across versions at N=1024 (top bar) and N=1023 (lower bar)</figcaption>
+</figure>
 
-<p>At <code>N=2048</code>, <code>openblas_avx2</code> (<code>72.84 GFLOPS</code>) still outperforms <code>v4</code> (<code>61.31 GFLOPS</code>) by ~<code>19%</code> (making <code>v4</code> ~<code>16%</code> slower than <code>openblas_avx2</code>). In the table above, <code>v4</code> already has very low L1d and DTLB misses; only <code>Load Queue Full</code> remains high at <code>24.1%</code>, while both OpenBLAS kernels stay below <code>0.6%</code> (their higher <code>FP Reg File Full</code> comes from full FMA pipes with many arithmetic ops in flight and almost zero memory waits).</p>
+<p>At <code>N=2048</code>, <code>openblas_avx2</code> (<code>72.84 GFLOPS</code>) still outperforms <code>v4</code> (<code>61.31 GFLOPS</code>) by ~<code>19%</code> (making <code>v4</code> ~<code>16%</code> slower than <code>openblas_avx2</code>). In the chart above, <code>v4</code> already has very low L1d and DTLB misses; only <code>Load Queue Full</code> remains high at <code>24.1%</code>, while both OpenBLAS kernels stay below <code>0.6%</code> (their higher <code>FP Reg File Full</code> comes from full FMA pipes with many arithmetic ops in flight and almost zero memory waits).</p>
 
 <p>The gap stems from the supply-to-demand ratio between <strong>FP load ports</strong> and <strong>FMA pipes</strong>. A Zen 4 core executes up to <strong>2 × 256-bit FMAs</strong> per cycle while providing <strong>2 × 256-bit FP load pipes</strong> from L1d (both full-vector <code>vmovaps</code> and scalar <code>vbroadcastss</code> use these two load pipes), matching supply and demand at <code>1 : 1</code>. Each step of <code>v4</code>'s <code>8×8</code> microkernel issues <code>1</code> load of <code>B</code> plus <code>8</code> broadcasts of <code>A</code> (<code>9</code> loads total) to feed <code>8</code> FMAs. Executing 8 FMAs takes <span class="math-inline">\(8 / 2 = 4.0\)</span> cycles, whereas moving 9 loads takes at least <span class="math-inline">\(9 / 2 = 4.5\)</span> cycles. Load ports alone cap the inner loop at <span class="math-inline">\(4.0 / 4.5 = 88.9\%\)</span> of peak, and after subtracting ~10% for packing and <code>C</code> writeback, the whole call stalls near <code>80%</code> of peak. Comparing the three microkernels:</p>
 
-<table>
-<thead><tr><th>Implementation</th><th>Main Microkernel Tile</th><th>Accumulators</th><th>Loads : FMAs / step</th><th>Load Ratio (load/FMA)</th><th>N=1024 Load Queue Full</th></tr></thead>
-<tbody>
-<tr><td><code>v4</code></td><td><code>8×8</code> (row-major)</td><td><code>8 YMM</code></td><td><code>9 : 8</code></td><td><code>1.125</code></td><td>24.1%</td></tr>
-<tr><td><code>openblas_avx2</code></td><td><code>Zen 16×6</code> (column-major)</td><td><code>12 YMM</code></td><td><code>10 : 12</code></td><td><code>0.833</code></td><td>0.54%</td></tr>
-<tr><td><code>openblas</code></td><td><code>Cooperlake 16×24</code> (<code>16×4</code> family, col-major)</td><td><code>24 ZMM</code></td><td><code>14 : 24</code></td><td><code>0.583</code></td><td>0.02%</td></tr>
-</tbody>
-</table>
+<figure class="article-figure">
+  <img src="res/cpu-gemm/data-wave1-load-ratio-en.svg" alt="Per-step load-to-FMA ratio (vs the 1.0 port-balance line) and N=1024 Load Queue Full stalls" loading="lazy">
+  <figcaption>Per-step load-to-FMA ratio (vs the 1.0 port-balance line) and N=1024 Load Queue Full stalls</figcaption>
+</figure>
 
 <p>OpenBLAS uses Fortran column-major naming internally (handling row-major inputs with zero copies via <span class="math-inline">\(C^T = B^T A^T\)</span>), so a column-major <code>16×6</code> tile (16 contiguous elements in 2 <code>YMM</code> × 6 broadcasts = 12 <code>YMM</code> accumulators) is the geometric transpose of our row-major <code>6×16</code> tile. Under the same 16 <code>YMM</code> register budget, <code>openblas_avx2</code> lowers its load ratio below <code>1.0</code> (<code>0.833</code>) and reaches <code>94.8%</code> of theoretical peak, proving AVX2 width is sufficient and that <code>v4</code> is held back by <code>8×8</code>'s high load ratio and un-unrolled loop overhead.</p>
 
@@ -1450,8 +1430,8 @@
 </table>
 
 <figure class="article-figure">
-  <img src="res/cpu-gemm/low2016-cache-datamovement.png" alt="Five-level storage data movement and residency in the BLIS analytical model (Source: Low et al., Analytical Modeling Is Enough for High-Performance BLIS, ACM TOMS 2016, Fig. 4): source matrices A and B in main memory are packed into L2-resident macroblock A_c and L3-resident macroblock B_c; the inner loop brings micropanel B_r into L1d at i_r = 0, and the microkernel streams A_c from L2 and B_r from L1d into register accumulators C_r (Note: the original figure labels step slices a_r and b_r; our row-major C implementation vectorizes B slices along columns and broadcasts A scalars per row)" loading="lazy">
-  <figcaption>Five-level storage data movement and residency in the BLIS analytical model (Source: Low et al., Analytical Modeling Is Enough for High-Performance BLIS, ACM TOMS 2016, Fig. 4): source matrices A and B in main memory are packed into L2-resident macroblock A_c and L3-resident macroblock B_c; the inner loop brings micropanel B_r into L1d at i_r = 0, and the microkernel streams A_c from L2 and B_r from L1d into register accumulators C_r (Note: the original figure labels step slices a_r and b_r; our row-major C implementation vectorizes B slices along columns and broadcasts A scalars per row)</figcaption>
+  <img src="res/cpu-gemm/low2016-cache-datamovement.png" alt="Five-level data movement and cache residency in the BLIS analytical model (source: Low et al., 2016, Fig. 4)" loading="lazy">
+  <figcaption>Five-level data movement and cache residency in the BLIS analytical model (source: Low et al., 2016, Fig. 4)</figcaption>
 </figure>
 
 <p>Packing lays out <span class="math-inline">\(A_r\)</span> as <span class="math-inline">\(P_A[p \cdot m_r + i] = A_r(i, p)\)</span> and <span class="math-inline">\(B_r\)</span> as <span class="math-inline">\(P_B[p \cdot n_r + j] = B_r(p, j)\)</span>, padding edges shorter than <span class="math-inline">\(m_r\)</span> or <span class="math-inline">\(n_r\)</span> with <code>0.0f</code> and aligning each micropanel to <code>64 B</code>. Applying the BLIS analytical model [5] requires two adjustments for our code:</p>
@@ -1533,8 +1513,8 @@
 </ul>
 
 <figure class="article-figure">
-  <img src="res/cpu-gemm/gemm-model-inside-out.svg" alt="Inside-out three-step parameter derivation and row-major C vectorization constraint: top derives microtile (m_r, n_r) from 16 YMM registers, depth k_c from L1d and 32 B/cycle L2 streaming bandwidth, and macroblocks (m_c, n_c) from L2 and L3 capacities; bottom contrasts column-vectorized 6×16 (64 B contiguous rows via vmovups, zero transpose) against vertically vectorized 8×8 (4N byte column stride requiring 24 instructions for an 8×8 register transpose on loads and stores)" loading="lazy">
-  <figcaption>Inside-out three-step parameter derivation and row-major C vectorization constraint: top derives microtile (m_r, n_r) from 16 YMM registers, depth k_c from L1d and 32 B/cycle L2 streaming bandwidth, and macroblocks (m_c, n_c) from L2 and L3 capacities; bottom contrasts column-vectorized 6×16 (64 B contiguous rows via vmovups, zero transpose) against vertically vectorized 8×8 (4N byte column stride requiring 24 instructions for an 8×8 register transpose on loads and stores)</figcaption>
+  <img src="res/cpu-gemm/gemm-model-inside-out.svg" alt="Inside-out three-step blocking derivation (top) and row-major C vectorization orientation (bottom)" loading="lazy">
+  <figcaption>Inside-out three-step blocking derivation (top) and row-major C vectorization orientation (bottom)</figcaption>
 </figure>
 
 <ul>
@@ -1606,18 +1586,31 @@
 <p>Across our <span class="math-inline">\(N \le 2048\)</span> range, setting <code>NC=2048</code> makes <span class="math-inline">\(|B_c|\)</span> just <code>6 MiB</code> at <code>KC=768</code> (well under <code>32 MiB</code> L3) and sets <span class="math-inline">\(q_N = 1\)</span> so <code>A</code> is packed only once per call.</p>
 
 <figure class="article-figure">
-  <img src="res/cpu-gemm/gemm-nc-repack-qn.svg" alt="Effect of outer column macroblock width n_c on source A re-packing count q_N at N=2048: left shows small n_c=512 splitting columns into 4 blocks so inner ic overwrites the ~384 KiB L2 A_c workspace and re-packs source A 4 times; right locks NC=2048 so each pc step holds a 6 MiB B_c well inside the 32 MiB L3 and q_N=1 packs both A and B once" loading="lazy">
-  <figcaption>Effect of outer column macroblock width n_c on source A re-packing count q_N at N=2048: left shows small n_c=512 splitting columns into 4 blocks so inner ic overwrites the ~384 KiB L2 A_c workspace and re-packs source A 4 times; right locks NC=2048 so each pc step holds a 6 MiB B_c well inside the 32 MiB L3 and q_N=1 packs both A and B once</figcaption>
+  <img src="res/cpu-gemm/gemm-nc-repack-qn.svg" alt="Effect of outer column width $n_c$ on source $A$ re-packing count $q_N$ (`N=2048`)" loading="lazy">
+  <figcaption>Effect of outer column width <span class="math-inline">\(n_c\)</span> on source <span class="math-inline">\(A\)</span> re-packing count <span class="math-inline">\(q_N\)</span> (<code>N=2048</code>)</figcaption>
 </figure>
 
 <details class="article-details">
   <summary>Details: BLIS L1d set-associative derivation, panel alignment stride, and model bound categories</summary>
   <div class="article-details-body">
 <ul>
-<li><strong>Four-step algebraic derivation of <span class="math-inline">\(C_{A_r}^{\max}\)</span> and <span class="math-inline">\(k_c^{\text{center}}\)</span></strong>: For an 8-way <code>32 KiB</code> L1d, one way holds <span class="math-inline">\(W_{\text{way}} = 32768 / 8 = 4096\text{ B} = 1024\)</span> floats. (1) After contiguous aligned packing, one <span class="math-inline">\(A_r\)</span> spans <span class="math-inline">\(4 m_r k_c\)</span> bytes, occupying <span class="math-inline">\(C_{A_r} = \frac{4 m_r k_c}{4096} = \frac{m_r k_c}{1024}\)</span> ways across every cache set. (2) Similarly, <span class="math-inline">\(B_r\)</span> occupies <span class="math-inline">\(4 n_r k_c\)</span> bytes, or <span class="math-inline">\(C_{B_r} = \frac{n_r k_c}{1024} = \frac{n_r}{m_r} C_{A_r}\)</span> ways. (3) Reserving 1 way for <span class="math-inline">\(C_r\)</span> and stack accesses limits the pair to 7 ways, <span class="math-inline">\(C_{A_r}\left(1 + \frac{n_r}{m_r}\right) \le 7\)</span>; flooring to an integer prevents fractional leftover lines from evicting <span class="math-inline">\(B_r\)</span>, yielding <span class="math-inline">\(C_{A_r}^{\max} = \left\lfloor \frac{7}{1 + n_r / m_r} \right\rfloor\)</span>. (4) Substituting <span class="math-inline">\(C_{A_r} = \frac{m_r k_c}{1024}\)</span> gives <span class="math-inline">\(k_c^{\text{center}} = \frac{1024\,C_{A_r}^{\max}}{m_r}\)</span>. For <code>(8, 8)</code>, <span class="math-inline">\(C_{A_r}^{\max} = \lfloor 7 / 2 \rfloor = 3\)</span> and <span class="math-inline">\(k_c^{\text{center}} = 3072 / 8 = 384\)</span> (<code>12 KiB</code> = 3 ways each, 6 ways total). For <code>(6, 16)</code>, <span class="math-inline">\(C_{A_r}^{\max} = \lfloor 7 / (1 + 16/6) \rfloor = \lfloor 1.91 \rfloor = 1\)</span> and <span class="math-inline">\(k_c^{\text{center}} = 1024 / 6 \approx 170.7\)</span> (<code>160</code> aligned to 32).</li>
+<li><strong>Four-step algebraic derivation of <span class="math-inline">\(C_{A_r}^{\max}\)</span> and <span class="math-inline">\(k_c^{\text{center}}\)</span></strong>: For an 8-way <code>32 KiB</code> L1d, one way holds <span class="math-inline">\(W_{\text{way}} = 32768 / 8 = 4096\text{ B} = 1024\)</span> floats.
+<ol>
+<li>After contiguous aligned packing, one <span class="math-inline">\(A_r\)</span> spans <span class="math-inline">\(4 m_r k_c\)</span> bytes, occupying <span class="math-inline">\(C_{A_r} = \frac{4 m_r k_c}{4096} = \frac{m_r k_c}{1024}\)</span> ways across every cache set.</li>
+<li>Similarly, <span class="math-inline">\(B_r\)</span> occupies <span class="math-inline">\(4 n_r k_c\)</span> bytes, or <span class="math-inline">\(C_{B_r} = \frac{n_r k_c}{1024} = \frac{n_r}{m_r} C_{A_r}\)</span> ways.</li>
+<li>Reserving 1 way for <span class="math-inline">\(C_r\)</span> and stack accesses limits the pair to 7 ways, <span class="math-inline">\(C_{A_r}\left(1 + \frac{n_r}{m_r}\right) \le 7\)</span>; flooring to an integer prevents fractional leftover lines from evicting <span class="math-inline">\(B_r\)</span>, yielding <span class="math-inline">\(C_{A_r}^{\max} = \left\lfloor \frac{7}{1 + n_r / m_r} \right\rfloor\)</span>.</li>
+<li>Substituting <span class="math-inline">\(C_{A_r} = \frac{m_r k_c}{1024}\)</span> gives <span class="math-inline">\(k_c^{\text{center}} = \frac{1024\,C_{A_r}^{\max}}{m_r}\)</span>.</li>
+</ol>
+
+<p>For <code>(8, 8)</code>, <span class="math-inline">\(C_{A_r}^{\max} = \lfloor 7 / 2 \rfloor = 3\)</span> and <span class="math-inline">\(k_c^{\text{center}} = 3072 / 8 = 384\)</span> (<code>12 KiB</code> = 3 ways each, 6 ways total). For <code>(6, 16)</code>, <span class="math-inline">\(C_{A_r}^{\max} = \lfloor 7 / (1 + 16/6) \rfloor = \lfloor 1.91 \rfloor = 1\)</span> and <span class="math-inline">\(k_c^{\text{center}} = 1024 / 6 \approx 170.7\)</span> (<code>160</code> aligned to 32).</p></li>
 <li><strong>Why the classic 54-page L1 DTLB constraint is not a hard ceiling</strong>: Requiring the entire macroblock <span class="math-inline">\(A_c\)</span>, one <span class="math-inline">\(B_r\)</span>, and <code>C</code> rows to fit in the 72-entry L1 DTLB (e.g., capping <span class="math-inline">\(A_c\)</span> at 54 <code>4 KiB</code> pages = <code>216 KiB</code>) would force <span class="math-inline">\(k_c \le \lfloor 216 \times 1024 / (4 \times 126) \rfloor = 438\)</span> at <span class="math-inline">\(m_c = 126\)</span>. In practice, each microkernel invocation scans only one <span class="math-inline">\(A_r\)</span> (<code>6×768</code> is <code>18 KiB</code> = 5 pages), and transitions between <span class="math-inline">\(A_r\)</span> panels hit the <code>7</code>-cycle, <code>3072</code>-entry (<code>12 MiB</code>) L2 DTLB; at <code>KC=768</code>, L2 DTLB page walks measure just <code>0.05 / 1K cycles</code>.</li>
 <li><strong>Why <code>panel_stride</code> rounds up to 16 floats</strong>: The workspace helper sets <code>panel_stride(depth, width) = (depth * width + 15) &amp; ~15</code> (<span class="math-inline">\(s(d, w) = 16\lceil d w / 16 \rceil\)</span>). When an 8-wide panel hits an odd <code>depth</code> (like the tail of <code>N=511, 1023</code>) or <code>MR=6</code> hits a non-multiple of 8, element count is not a multiple of 16. Padding up to 15 trailing floats (<code>&lt; 64 B</code>) keeps <strong>every</strong> micropanel in the workspace aligned to a <code>64 B</code> cache line so the hot loop always uses aligned <code>_mm256_load_ps</code>.</li>
-<li><strong>Three equation classes in the model</strong>: (1) <strong>Exact identities</strong> (load ratio <span class="math-inline">\(\lambda_{\text{load/FMA}}\)</span>, source pack traffic <span class="math-inline">\(V_A, V_B\)</span>, <code>C</code> traffic <span class="math-inline">\(V_C\)</span>, and alignment stride <span class="math-inline">\(s(d, w)\)</span>) follow directly from loop counts with zero approximation. (2) <strong>Discrete hard cliffs</strong> (16 <code>YMM</code> architectural limit and 8-chain latency lower bound) cause spilling or pipeline stalls when violated and prune the candidate set directly. (3) <strong>Soft anchors and deep probes</strong> (L1d way center <span class="math-inline">\(k_c^{\text{center}}\)</span>, L2/L3 occupancy fractions) interact with prefetching and replacement policies and guide search intervals instead of acting as hard cutoffs.</li>
+<li><strong>Three equation classes in the model</strong>:
+<ol>
+<li><strong>Exact identities</strong> (load ratio <span class="math-inline">\(\lambda_{\text{load/FMA}}\)</span>, source pack traffic <span class="math-inline">\(V_A, V_B\)</span>, <code>C</code> traffic <span class="math-inline">\(V_C\)</span>, and alignment stride <span class="math-inline">\(s(d, w)\)</span>) follow directly from loop counts with zero approximation.</li>
+<li><strong>Discrete hard cliffs</strong> (16 <code>YMM</code> architectural limit and 8-chain latency lower bound) cause spilling or pipeline stalls when violated and prune the candidate set directly.</li>
+<li><strong>Soft anchors and deep probes</strong> (L1d way center <span class="math-inline">\(k_c^{\text{center}}\)</span>, L2/L3 occupancy fractions) interact with prefetching and replacement policies and guide search intervals instead of acting as hard cutoffs.</li>
+</ol></li>
 </ul>
   </div>
 </details>
@@ -1636,8 +1629,8 @@
 </ul>
 
 <figure class="article-figure">
-  <img src="res/cpu-gemm/gemm-abba-protocol.svg" alt="Held-out split and 12-process ABBA / BAAB paired testing protocol: top-left isolates the 5-size tuning set from the 7-size unseen held-out set to reduce selection bias; top-right runs randomized ABBA and BAAB blocks per process (24 blocks across 12 processes), canceling linear slot drift at mean slot 1.5; bottom classifies 95% confidence intervals relative to the ±1.0% equivalence band into significant speedup, equivalent, inconclusive, or regression" loading="lazy">
-  <figcaption>Held-out split and 12-process ABBA / BAAB paired testing protocol: top-left isolates the 5-size tuning set from the 7-size unseen held-out set to reduce selection bias; top-right runs randomized ABBA and BAAB blocks per process (24 blocks across 12 processes), canceling linear slot drift at mean slot 1.5; bottom classifies 95% confidence intervals relative to the ±1.0% equivalence band into significant speedup, equivalent, inconclusive, or regression</figcaption>
+  <img src="res/cpu-gemm/gemm-abba-protocol.svg" alt="Held-out split, 12-process ABBA / BAAB paired sampling, and CI classification against ±1.0%" loading="lazy">
+  <figcaption>Held-out split, 12-process ABBA / BAAB paired sampling, and CI classification against ±1.0%</figcaption>
 </figure>
 
 <h3>4x inner unrolling v5: queue congestion clears, port ceiling remains</h3>
@@ -1728,7 +1721,12 @@ prefetch_group(b, p, NR, SGEMM_V6_PREFETCH_B_LINES);</code></pre>
   <summary>Details: Reading the three zones of the Zen 4 diagram, AGU contention, and ablation details</summary>
   <div class="article-details-body">
 <ul>
-<li><strong>Three zones of the Zen 4 microarchitecture diagram</strong>: Follow data flow across three regions: (1) <strong>Top Front End to center <code>Reorder Buffer (320)</code></strong>: fetch, decode, and <code>Op Cache</code> dispatch up to 6 macro-ops per cycle into the 320-entry ROB, then route to integer or FP domains; (2) <strong>Bottom-left Integer / Load-Store domain</strong>: FP vector loads lack dedicated address adders, so every memory instruction (<code>vmovaps</code>, <code>vbroadcastss</code>, <code>prefetcht0</code>) uses the <strong>3 integer <code>AGUs</code></strong> at the bottom to compute virtual addresses, checks <code>L1D TLB (72)</code>, enters the <strong>136-entry Load Queue</strong>, and transfers data from <code>32 KB 8-way L1D</code> across two 256-bit FP load pipes to the FP side; (3) <strong>Bottom-right Floating Point domain and right cache path</strong>: arithmetic ops queue via <code>NSQ</code> into <strong>two 32-entry FP schedulers (64 slots total, central to Step 9)</strong>, read operands from the <code>192-entry FP Register File</code>, and execute on <code>Pipe 0 / Pipe 1</code> 256-bit FMA pipes, supplied from <code>1 MB 8-way L2</code> over the <strong><code>32 B/cycle</code></strong> bus on the far right.</li>
+<li><strong>Three zones of the Zen 4 microarchitecture diagram</strong>: Follow data flow across three regions:
+<ol>
+<li><strong>Top Front End to center <code>Reorder Buffer (320)</code></strong>: fetch, decode, and <code>Op Cache</code> dispatch up to 6 macro-ops per cycle into the 320-entry ROB, then route to integer or FP domains;</li>
+<li><strong>Bottom-left Integer / Load-Store domain</strong>: FP vector loads lack dedicated address adders, so every memory instruction (<code>vmovaps</code>, <code>vbroadcastss</code>, <code>prefetcht0</code>) uses the <strong>3 integer <code>AGUs</code></strong> at the bottom to compute virtual addresses, checks <code>L1D TLB (72)</code>, enters the <strong>136-entry Load Queue</strong>, and transfers data from <code>32 KB 8-way L1D</code> across two 256-bit FP load pipes to the FP side;</li>
+<li><strong>Bottom-right Floating Point domain and right cache path</strong>: arithmetic ops queue via <code>NSQ</code> into <strong>two 32-entry FP schedulers (64 slots total, central to Step 9)</strong>, read operands from the <code>192-entry FP Register File</code>, and execute on <code>Pipe 0 / Pipe 1</code> 256-bit FMA pipes, supplied from <code>1 MB 8-way L2</code> over the <strong><code>32 B/cycle</code></strong> bus on the far right.</li>
+</ol></li>
 <li><strong>Why enabling both <code>pfa</code> and <code>pfb</code> slows execution immediately</strong>: On <code>8×8</code>, 4 unrolled steps consume <span class="math-inline">\(4 \times 8 = 32\)</span> floats (two <code>64 B</code> lines) and issue <span class="math-inline">\(4 \times 9 = 36\)</span> vector loads (18 load-pipe cycles). Enabling both <code>pfa &gt; 0</code> and <code>pfb &gt; 0</code> injects <span class="math-inline">\(2 + 2 = 4\)</span> extra <code>prefetcht0</code> instructions every 4 steps, inflating memory-op count by <code>11%</code>. Stepping right from <code>pfb=0</code> to <code>(pfa=1, pfb=1)</code> in the left heatmap drops the 5-size geometric mean from <code>60.16</code> to <code>57.81 GFLOPS</code> (<code>-3.9%</code>).</li>
 <li><strong>Four ablation lines in the right chart</strong>: Relative to all-off <code>0,0,0,0,0</code> (<code>8×8, MC=192, NC=2048, KC=1024</code>), <strong>A-only</strong> (<code>pfa=4, pka=1</code>) runs between <code>0%</code> and <code>+1.8%</code>; <strong>B-only</strong> (<code>pfb=2, pkb=1</code>) drops to <code>-1.3%</code> at <code>N=1023</code>; <strong>A+B</strong> (<code>pfa=2, pfb=2, pka=1, pkb=1</code>) falls to <code>-0.3%</code> to <code>-2.0%</code>; <strong>A+B+C</strong> (adding <code>pfc=1</code>) falls further to <code>-0.4%</code> to <code>-2.25%</code>. At <code>8×8</code>'s high load ratio, letting hardware prefetching handle the contiguous packed streams is faster.</li>
 </ul>
@@ -1804,7 +1802,13 @@ prefetch_group(b, p, NR, SGEMM_V6_PREFETCH_B_LINES);</code></pre>
   <summary>Details: Token-by-token breakdown of the zero-instruction fence and Stage A screening across 6 AVX2 shapes</summary>
   <div class="article-details-body">
 <ul>
-<li><strong>Reading <code>__asm__ volatile (&quot;&quot; : &quot;+v&quot;(acc[r][0]), &quot;+v&quot;(acc[r][1]) : : &quot;memory&quot;)</code></strong>: This GCC extended inline assembly statement has four parts: (1) <strong><code>&quot;&quot;</code> (empty instruction template)</strong>: emits <strong>0 bytes</strong> of machine code into the binary, zero runtime cost; (2) <strong><code>volatile</code></strong>: prevents the compiler from deleting or hoisting the statement out of the loop; (3) <strong><code>&quot;+v&quot;(acc[r][0]), &quot;+v&quot;(acc[r][1])</code> (read-write vector operands)</strong>: <code>v</code> pins both operands in AVX vector registers and <code>+</code> marks them read and written, forcing the compiler to emit both <code>vfmadd231ps</code> instructions that consume <code>av</code> before the fence (ending <code>av</code>'s live range and freeing <code>%ymm14</code>); (4) <strong><code>&quot;memory&quot;</code> (compiler memory clobber)</strong>: declares potential memory reads/writes, preventing the compiler from hoisting the next row's <code>_mm256_broadcast_ss(a + r + 1)</code> load ahead of the fence.</li>
+<li><strong>Reading <code>__asm__ volatile (&quot;&quot; : &quot;+v&quot;(acc[r][0]), &quot;+v&quot;(acc[r][1]) : : &quot;memory&quot;)</code></strong>: This GCC extended inline assembly statement has four parts:
+<ol>
+<li><strong><code>&quot;&quot;</code> (empty instruction template)</strong>: emits <strong>0 bytes</strong> of machine code into the binary, zero runtime cost;</li>
+<li><strong><code>volatile</code></strong>: prevents the compiler from deleting or hoisting the statement out of the loop;</li>
+<li><strong><code>&quot;+v&quot;(acc[r][0]), &quot;+v&quot;(acc[r][1])</code> (read-write vector operands)</strong>: <code>v</code> pins both operands in AVX vector registers and <code>+</code> marks them read and written, forcing the compiler to emit both <code>vfmadd231ps</code> instructions that consume <code>av</code> before the fence (ending <code>av</code>'s live range and freeing <code>%ymm14</code>);</li>
+<li><strong><code>&quot;memory&quot;</code> (compiler memory clobber)</strong>: declares potential memory reads/writes, preventing the compiler from hoisting the next row's <code>_mm256_broadcast_ss(a + r + 1)</code> load ahead of the fence.</li>
+</ol></li>
 <li><strong>Stage A peak scores across 6 AVX2 candidates</strong> (7-size median GFLOPS, all with <code>fence=1</code>): single-column <code>(13, 8)</code> <code>58.41</code> (<span class="math-inline">\(\lambda=1.08\)</span>), <code>(12, 8)</code> <code>58.74</code> (<span class="math-inline">\(\lambda=1.08\)</span>), <code>(8, 8)</code> <code>61.05</code> (<span class="math-inline">\(\lambda=1.125\)</span>); dual-column <code>(4, 16)</code> <code>65.65</code> (<span class="math-inline">\(\lambda=0.75\)</span>), <code>(5, 16)</code> <code>66.69</code> (<span class="math-inline">\(\lambda=0.70\)</span>), <code>(6, 16)</code> <code>69.39 GFLOPS</code> (<span class="math-inline">\(\lambda=0.667\)</span>), matching the ranking predicted by <span class="math-inline">\(\lambda_{\text{load/FMA}}\)</span>.</li>
 </ul>
   </div>
@@ -1986,8 +1990,8 @@ __mmask16 hi = cols &gt; <span class="tok-num">16</span> ? column_mask(cols - <s
 </ul>
 
 <figure class="article-figure">
-  <img src="res/cpu-gemm/gemm-v9-s1-sched-climb.svg" alt="Controlled experiment S1 isolating FP Scheduler stalls with fixed blocking and zero tails (MC=96, NC=1536, KC=256, N=1536): left shows the front end dispatching 8 to 24 ZMM FMAs into the 64-slot FP scheduler (2×32) while the double-pumped backend retires at most 1.0 per cycle; right scales the monotonic climb in FP Scheduler dispatch stalls from 0.73% (4×32, 8 ZMM) to 18.99% (12×32, 24 ZMM)" loading="lazy">
-  <figcaption>Controlled experiment S1 isolating FP Scheduler stalls with fixed blocking and zero tails (MC=96, NC=1536, KC=256, N=1536): left shows the front end dispatching 8 to 24 ZMM FMAs into the 64-slot FP scheduler (2×32) while the double-pumped backend retires at most 1.0 per cycle; right scales the monotonic climb in FP Scheduler dispatch stalls from 0.73% (4×32, 8 ZMM) to 18.99% (12×32, 24 ZMM)</figcaption>
+  <img src="res/cpu-gemm/gemm-v9-s1-sched-climb.svg" alt="Controlled experiment S1 (zero-tail N=1536): 64-slot FP scheduler dispatch stalls from 4×32 to 12×32" loading="lazy">
+  <figcaption>Controlled experiment S1 (zero-tail N=1536): 64-slot FP scheduler dispatch stalls from 4×32 to 12×32</figcaption>
 </figure>
   </div>
 </details>

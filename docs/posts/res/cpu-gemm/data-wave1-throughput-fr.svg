@@ -52,7 +52,7 @@
   <line x1="676.0" y1="62.0" x2="676.0" y2="244.0" stroke="#dcd8ce" stroke-width="0.8" stroke-opacity="0.75"/>
   <text x="676.0" y="260.0" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="600" fill="#3d3b36">2048</text>
   <line x1="46.0" y1="69.2" x2="694.0" y2="69.2" stroke="#a86820" stroke-dasharray="5 4" stroke-width="1.2" stroke-opacity="0.85"/>
-  <text x="668.0" y="64.2" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="10" fill="#a86820">Pic théorique 1 cœur : 76.83 GFLOPS</text>
+  <text x="668.0" y="64.2" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="10" fill="#a86820">Pic théorique 1 cœur : 76.83 GFLOPS</text>
   <polyline points="64.0,238.0 132.0,239.2 200.0,240.4 268.0,240.2 336.0,242.6 404.0,240.2 472.0,241.2 540.0,243.4 608.0,241.2 676.0,243.5" fill="none" stroke="#8a867e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="2.5 2.5"/>
   <circle cx="64.0" cy="238.0" r="2.4" fill="#8a867e"/>
   <circle cx="132.0" cy="239.2" r="2.4" fill="#8a867e"/>
@@ -152,5 +152,5 @@
   <text x="684.0" y="180.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="700" fill="#3b6e8c">30.12</text>
   <text x="684.0" y="232.8" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="700" fill="#8c5a3c">4.47</text>
   <text x="684.0" y="247.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="700" fill="#8a867e">0.20</text>
-  <text x="46" y="282" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.8" fill="#635f58">Note : les 10 tailles sont espacées régulièrement ; v3 &gt; v4 pour N≤128, v4 reste stable à 58.5-61.3 GFLOPS dès N≥256</text>
+  <text x="46" y="282" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.8" fill="#635f58">Note : les 10 tailles sont espacées régulièrement ; v3 &gt; v4 pour N≤128, v4 reste stable à 58.5-61.3 GFLOPS dès N≥256</text>
 </svg>

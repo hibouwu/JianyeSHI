@@ -2,9 +2,9 @@
   <line x1="58.0" y1="14" x2="76.0" y2="14" stroke="#2b7a57" stroke-width="2.3"/>
   <circle cx="67.0" cy="14" r="3.1" fill="#2b7a57"/>
   <text x="82.0" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="10.8" fill="#3d3b36">v7 (6×16+fence) vs v6 (8×8)</text>
-  <line x1="268.0" y1="14" x2="286.0" y2="14" stroke="#3b6e8c" stroke-width="2.3"/>
-  <circle cx="277.0" cy="14" r="3.1" fill="#3b6e8c"/>
-  <text x="292.0" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="10.8" fill="#3d3b36">v7 (pure C) vs openblas_avx2 (Zen asm)</text>
+  <line x1="252.0" y1="14" x2="270.0" y2="14" stroke="#3b6e8c" stroke-width="2.3"/>
+  <circle cx="261.0" cy="14" r="3.1" fill="#3b6e8c"/>
+  <text x="275.0" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="10.2" fill="#3d3b36">v7 (C intrinsics) vs openblas_avx2 (Zen asm)</text>
   <text x="738" y="18" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" fill="#635f58">12-proc ABBA paired · bars: 95% CI</text>
   <line x1="58" y1="28" x2="738" y2="28" stroke="#e2dfd7" stroke-width="1"/>
   <rect x="58.0" y="175.5" width="680.0" height="15.2" fill="#8a867e" fill-opacity="0.10"/>

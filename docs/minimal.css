@@ -708,6 +708,35 @@ a:hover .arrow {
   margin-bottom: 0;
 }
 
+.article-toc {
+  margin-top: 20px;
+}
+
+.article-toc .article-details {
+  margin: 0;
+}
+
+.article-toc-list {
+  margin: 0;
+  padding-left: 1.35rem;
+  font-size: 0.96875rem;
+  line-height: 1.7;
+}
+
+.article-toc-list li + li {
+  margin-top: 4px;
+}
+
+.article-toc-list a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.article-body h2[id] {
+  scroll-margin-top: 24px;
+}
+
 .article-body table {
   width: 100%;
   margin: 22px 0;

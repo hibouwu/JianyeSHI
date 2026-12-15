@@ -7,13 +7,13 @@
   <meta name="description" content="将分块参数的形式化建模扩展至多核波次、重复打包放大与双 CCD 缓存域分解（v10–v13，16 核 2.401 GHz 锁频达 1122.47 GFLOPS），进而用零外部依赖的纯 C11 实现硬件探测、解析求解微校准与 W^X VEX/EVEX 运行时 JIT（v14–v15），并推进至去每步双屏障的双槽位动态工作窃取（单核受扰时 p99 尾延迟降低 44.5%–46.1%，缩减 1.80–1.86 倍）、瘦长矩阵 BRGEMM + Split-K / Column-SUP（在线推理较 OpenBLAS Zen 提速 1.80–6.90 倍）、算子后处理融合与权重预打包（v16–v18，方阵达 1178.81 GFLOPS 占峰值 95.9%，预打包瘦矩阵达 8.04 倍）。">
   <meta name="theme-color" content="#f9f8f5" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#171614" media="(prefers-color-scheme: dark)">
-  <title>CPU 上的高性能稠密矩阵乘法 SGEMM（下）：多核建模、纯 C11 JIT 与现代自适应运行时 · 石健晔</title>
+  <title>CPU 上的高性能稠密矩阵乘法 SGEMM（下）：多核建模、纯 C11 JIT 与现代自适应运行时 · Jianye Shi</title>
   <link rel="icon" href="../favicon.ico?v=20260812" sizes="any">
   <link rel="icon" type="image/png" href="../favicon.png?v=20260812" sizes="512x512">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=20260812">
-  <link rel="stylesheet" href="../minimal.css?v=20261213-nested-lists">
+  <link rel="stylesheet" href="../minimal.css?v=20261214-article-toc">
   <script defer src="../analytics.js"></script>
-  <link rel="alternate" type="application/atom+xml" title="石健晔 · 中文" href="../feed.xml">
+  <link rel="alternate" type="application/atom+xml" title="Jianye Shi · 中文" href="../feed.xml">
   <link rel="alternate" type="application/atom+xml" title="Jianye Shi · English" href="../feed-en.xml">
   <link rel="alternate" type="application/atom+xml" title="Jianye Shi · Français" href="../feed-fr.xml">
   <link rel="alternate" hreflang="zh-CN" href="cpu-gemm-modern.html">
@@ -49,8 +49,25 @@
           </div>
           <h1 class="article-title">CPU 上的高性能稠密矩阵乘法 SGEMM（下）：多核建模、纯 C11 JIT 与现代自适应运行时</h1>
         </header>
+        <nav class="article-toc" aria-label="本文目录">
+          <details class="article-details">
+            <summary>本文目录（共 8 节）</summary>
+            <div class="article-details-body">
+              <ol class="article-toc-list">
+                <li><a href="#sec-1">导言</a></li>
+                <li><a href="#sec-2">静态多核与双 CCD 拓扑的形式化扩展模型</a></li>
+                <li><a href="#sec-3">静态多核演进实证与跨拓扑参数漂移（<code>v10</code> → <code>v13</code>）</a></li>
+                <li><a href="#sec-4">从离线搜索到纯 C11 硬件探测、求解器与运行时 JIT（<code>v14</code> → <code>v15</code>）</a></li>
+                <li><a href="#sec-5">去全局屏障的异步并发与异构大小核自适应（<code>v16_worksteal</code>）</a></li>
+                <li><a href="#sec-6">走出方阵：推理瘦矩阵、算子融合与超 L3 流式写回（<code>v17</code> → <code>v18</code>）</a></li>
+                <li><a href="#sec-7">全系列 <code>v0</code> → <code>v18</code> 演进脉络总览与向低精度/矩阵块指令的延展</a></li>
+                <li><a href="#sec-8">参考文献</a></li>
+              </ol>
+            </div>
+          </details>
+        </nav>
         <div class="article-body">
-<h2>导言</h2>
+<h2 id="sec-1">导言</h2>
 
 <p>在<a href="cpu-gemm.html">上篇（单核访存演进与微架构解析建模）</a>收尾时，我们把单颗 Zen 4 物理核在 <code>2.401 GHz</code> 锁频下的单精度矩阵乘（SGEMM）推进至 <code>73.28 GFLOPS</code>（单核理论峰值 <code>76.83 GFLOPS</code> 的 <code>95.4%</code>），同时也触及了离线宏编译的三道边界：</p>
 
@@ -98,7 +115,7 @@
   </div>
 </details>
 
-<h2>静态多核与双 CCD 拓扑的形式化扩展模型</h2>
+<h2 id="sec-2">静态多核与双 CCD 拓扑的形式化扩展模型</h2>
 
 <p>单核 GotoBLAS 五层循环（外层 <code>jc</code> 切列宏块 <span class="math-inline">\(n_c\)</span>、次外层 <code>pc</code> 切深度块 <span class="math-inline">\(k_c\)</span>、中层 <code>ic</code> 切行宏块 <span class="math-inline">\(m_c\)</span>、内两层 <code>jr / ir</code> 调用 <span class="math-inline">\(m_r \times n_r\)</span> 微内核）包含两步数据打包：每个 <code>(jc, pc)</code> 步把 <span class="math-inline">\(k_c \times n_c\)</span> 的右矩阵子块重排为 <code>B_c</code>，每个 <code>ic</code> 步把 <span class="math-inline">\(m_c \times k_c\)</span> 的左矩阵子块重排为 <code>A_c</code>。</p>
 
@@ -208,7 +225,7 @@
   </div>
 </details>
 
-<h2>静态多核演进实证与跨拓扑参数漂移（<code>v10</code> → <code>v13</code>）</h2>
+<h2 id="sec-3">静态多核演进实证与跨拓扑参数漂移（<code>v10</code> → <code>v13</code>）</h2>
 
 <p>为了不让单核旧参数掩盖多核算法的真实上限，我们对 <code>v10</code> 至 <code>v13</code> 在 <code>8T (8+0)</code>、<code>8T (4+4)</code> 与 <code>16T (8+8)</code> 三种拓扑下执行了独立的多阶段参数搜索（共编译 248 组候选配置、运行 2528 个搜参进程）：阶段 M-A 在五尺寸集 <code>{256, 512, 1024, 2048, 3072}</code> 上筛选微内核形状与 <code>KC</code>，阶段 M-B 扫描 <code>7×6</code> 的 <code>MC × NC</code> 二维网格，阶段 M-C 扫描微内核与打包预取距离，阶段 M-D 用 8 轮独立正逆序进程锁定最优配置，最后在<strong>从未参与搜参的 7 个留出集尺寸</strong> <code>{384, 768, 1023, 1025, 1536, 2560, 3840}</code> 上执行 12 进程 <code>ABBA</code> 配对置信区间检验。</p>
 
@@ -878,7 +895,7 @@
 
 <p>解决路径十分明确：<strong>把前文推导的解析建模公式直接写入 C 代码，在程序启动时自动探测当前 CPU 的指令集、缓存与 CCD 拓扑，微秒级在线计算出分块参数，再按算出的形状在内存里即时生成（JIT）对应的机器码微内核</strong>。</p>
 
-<h2>从离线搜索到纯 C11 硬件探测、求解器与运行时 JIT（<code>v14</code> → <code>v15</code>）</h2>
+<h2 id="sec-4">从离线搜索到纯 C11 硬件探测、求解器与运行时 JIT（<code>v14</code> → <code>v15</code>）</h2>
 
 <p>一提到 JIT（Just-In-Time）运行时代码生成，初学者往往会联想到 LLVM、<code>asmjit</code> 或 <code>Xbyak</code> 这类数万行规模的 C++ 外部库。其实矩阵乘微内核所需的机器指令极其规整，总共不过十来种指令形态（几个通用寄存器计数加减、向量清零、向量加载存储、单元素广播与 FMA 乘加）。在 <code>src/jit_solver.c</code> 与 <code>src/jit_x86.c</code> 中，我们没有引入任何第三方依赖，仅用约 2200 行标准 C11 代码就构建了一套完整的<strong>硬件探测 → 解析求解与微校准 → <code>W^X</code> 安全机器码发射器</strong>管线：</p>
 
@@ -1049,7 +1066,7 @@
   <figcaption>16 核 2.401 GHz 下 v13 至 v18 现代规模趋势（左，v18 预打包最高达 1178.81 GFLOPS 占理论峰值 95.9%）与小矩阵 1T-SUP 守卫、N=1025 奇偶面板及 N=1056 波次边界跃迁对照（右）</figcaption>
 </figure>
 
-<h2>去全局屏障的异步并发与异构大小核自适应（<code>v16_worksteal</code>）</h2>
+<h2 id="sec-5">去全局屏障的异步并发与异构大小核自适应（<code>v16_worksteal</code>）</h2>
 
 <p>虽然 <code>v15</code> 已经把同步屏障缩小到了每颗 CCD 内部（8 个核一组），但在每个 <code>(jc, pc)</code> 深度步里，同域 8 个核依然要阻塞等待两次同步屏障：先等最慢的那个核打包完 <code>B_c</code>（防 RAW），再等最慢的那个核算完本轮微块（防 WAR）。</p>
 
@@ -1176,7 +1193,7 @@ atomic_store_explicit(&amp;dr-&gt;task_done[u], s + <span class="tok-num">1</spa
   <figcaption>v16 动态工作窃取在同构 16T、8+2 不对称 10T 与 CPU 7 受扰场景下的配对增益曲线与 N=2560 尾延迟对比</figcaption>
 </figure>
 
-<h2>走出方阵：推理瘦矩阵、算子融合与超 L3 流式写回（<code>v17</code> → <code>v18</code>）</h2>
+<h2 id="sec-6">走出方阵：推理瘦矩阵、算子融合与超 L3 流式写回（<code>v17</code> → <code>v18</code>）</h2>
 
 <p>走到 <code>v16</code>，这套纯 C11 自适应运行时已经在本机测试的方阵和非对称绑核配置下完成了验证。但在真实的深度学习推理与科学计算中，矩阵往往偏离方阵，而且矩阵乘只是算子图里的一环。最后两步（<code>v17</code> 与 <code>v18</code>）我们在向后兼容原有 <code>sgemm_fn(N, A, B, C)</code> 方阵接口的前提下，引入通用矩形与融合扩展接口 <code>sgemm_ex</code> 及静态权重预打包句柄，集中解决四类真实生产负载的瓶颈：</p>
 
@@ -1983,7 +2000,7 @@ sudo ./scripts/restore_env.sh</code></pre>
   </div>
 </details>
 
-<h2>全系列 <code>v0</code> → <code>v18</code> 演进脉络总览与向低精度/矩阵块指令的延展</h2>
+<h2 id="sec-7">全系列 <code>v0</code> → <code>v18</code> 演进脉络总览与向低精度/矩阵块指令的延展</h2>
 
 <p>回望上、下两篇共十九个递进版本（<code>v0</code> 至 <code>v18</code>），我们没有调用任何第三方计算库或汇编生成器，从最朴素的 15 行三重循环（单核 <code>0.20 GFLOPS</code>）出发，在每一步都只针对前一步暴露的物理瓶颈引入一项最小机制改动，最终在同一颗 <code>2.401 GHz</code> 的 16 核双 CCD 处理器上构建出覆盖极小矩阵、跨芯粒千 GFLOPS 大方阵、异构受扰核、大模型瘦矩阵解码、算子融合与超 L3 流式写回的完整纯 C11 自适应矩阵乘运行时：</p>
 
@@ -2018,7 +2035,7 @@ sudo ./scripts/restore_env.sh</code></pre>
   <figcaption>一维 SIMD 外积与二维矩阵块（Intel AMX Tile）寄存器组织（图源：Georganas et al., TPP 2022, Fig. 2）</figcaption>
 </figure>
 
-<h2>参考文献</h2>
+<h2 id="sec-8">参考文献</h2>
 
 <ol>
 <li>Tyler M. Smith, Robert A. van de Geijn, Mikhail Smelyanskiy, Jeff R. Hammond, and Field G. Van Zee, <em>Anatomy of High-Performance Many-Threaded Matrix Multiplication</em>, IEEE IPDPS, 2014.</li>
@@ -2038,7 +2055,7 @@ sudo ./scripts/restore_env.sh</code></pre>
     </main>
 
     <footer class="site-footer">
-      <p>© 2026 石健晔</p>
+      <p>© 2026 Jianye Shi</p>
       <a data-umami-event="email-click" href="mailto:shijianye201908@163.com">shijianye201908@163.com</a>
     </footer>
   </div>

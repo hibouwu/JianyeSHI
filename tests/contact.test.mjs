@@ -47,6 +47,18 @@ for (const expectedPost of [
   assert.ok(!postHtml.includes('<li>①'), `${expectedPost}: leftover circled numbering inside <li>`);
   assert.ok(!/<li>\(1\)/.test(postHtml), `${expectedPost}: leftover (1) numbering inside <li>`);
   assert.ok(!postHtml.includes('1. ①'), `${expectedPost}: double numbering "1. ①"`);
+  const tocNavMatch = postHtml.match(/<nav class="article-toc"[^>]*>([\s\S]*?)<\/nav>/);
+  assert.ok(tocNavMatch, `${expectedPost}: missing article-toc nav`);
+  assert.ok(
+    /<details class="article-details">/.test(tocNavMatch[1]) && !/<details\b[^>]*\bopen\b/.test(tocNavMatch[1]),
+    `${expectedPost}: article-toc must default to collapsed (<details> without open)`,
+  );
+  const tocIds = [...tocNavMatch[1].matchAll(/href="#(sec-\d+)"/g)].map((m) => m[1]);
+  const h2Ids = [...postHtml.matchAll(/<h2 id="(sec-\d+)"/g)].map((m) => m[1]);
+  assert.deepEqual(tocIds, h2Ids, `${expectedPost}: article-toc items must match top-level <h2> order`);
+  assert.ok(tocIds.includes('sec-1'), `${expectedPost}: missing sec-1 heading anchor`);
+  const allIds = [...postHtml.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(allIds).size, allIds.length, `${expectedPost}: duplicate id attribute in HTML`);
 }
 assert.equal(topicPages.length, topicIds.length * 3, `Expected ${topicIds.length * 3} topic pages in docs/topics/`);
 assert.ok(fs.existsSync(path.join(docs, 'res', 'cv.pdf')), 'Missing public CV docs/res/cv.pdf');
@@ -261,9 +273,7 @@ for (const page of [...rootPages, ...postPages, ...topicPages]) {
   ) {
     const stripped = html
       .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/<span class="name-sub" lang="zh-CN">石健晔<\/span>/g, '')
-      .replace(/Jianye Shi · 石健晔/g, 'Jianye Shi')
-      .replace(/title="石健晔 · 中文"/g, '')
+      .replace(/title="Jianye Shi · 中文"/g, '')
       .replace(/<a [^>]*lang="zh-CN"[^>]*>中文<\/a>/g, '');
     assert.ok(!/[\u4e00-\u9fff]/.test(stripped), `${page}: unexpected CJK characters remaining`);
   }
@@ -302,7 +312,17 @@ for (const mode of ['success', 'denied', 'unavailable']) {
   }
 }
 
-// Verify localized widget CI verdict color logic matches Chinese baseline 1:1 (guards against substring bugs like "Équivalent".includes("lent"))
+// Verify all widget HTMLs (including wave1) have clean media queries & HTML entities, and localized CI verdict color logic matches Chinese baseline 1:1
+for (const w1Suffix of ['', '-en', '-fr']) {
+  const w1Path = path.join(docs, '..', 'posts/res/cpu-gemm', `wave1-comparison${w1Suffix}.html`);
+  const w1Html = fs.readFileSync(w1Path, 'utf8');
+  if (w1Html.includes('prefers-color-scheme')) {
+    assert.ok(/\(prefers-color-scheme:\s*dark\)/.test(w1Html), `wave1-comparison${w1Suffix}: malformed prefers-color-scheme`);
+  }
+  assert.ok(!w1Html.includes('prefers-color-scheme\u00a0'), `wave1-comparison${w1Suffix}: stray NBSP inside prefers-color-scheme`);
+  assert.ok(!w1Html.includes('&amp\u00a0;'), `wave1-comparison${w1Suffix}: corrupted HTML entity &amp\\u00a0;`);
+}
+
 for (const [relDir, stem, prefix] of [
   ['posts/res/cpu-gemm', 'wave2-single-core', 'w2'],
   ['posts/res/cpu-gemm-modern', 'wave3-multicore-static', 'w3'],
@@ -311,6 +331,11 @@ for (const [relDir, stem, prefix] of [
   const evalWidgetColors = (suffix) => {
     const filePath = path.join(docs, '..', relDir, `${stem}${suffix}.html`);
     const html = fs.readFileSync(filePath, 'utf8');
+    if (html.includes('prefers-color-scheme')) {
+      assert.ok(/\(prefers-color-scheme:\s*dark\)/.test(html), `${stem}${suffix}: malformed prefers-color-scheme media query`);
+    }
+    assert.ok(!html.includes('prefers-color-scheme\u00a0'), `${stem}${suffix}: stray NBSP inside prefers-color-scheme`);
+    assert.ok(!html.includes('&amp\u00a0;'), `${stem}${suffix}: corrupted HTML entity &amp\\u00a0;`);
     const dataMatch = html.match(/const DATA\s*=\s*(\{.*\});/);
     const colMatch = html.match(/const col\s*=\s*([^\n;]*(?:verdict|p\.lo)[^\n;]*);/);
     assert.ok(dataMatch && colMatch, `${stem}${suffix}: missing DATA or col classifier`);
@@ -325,6 +350,16 @@ for (const [relDir, stem, prefix] of [
     for (let gi = 0; gi < zhCols.length; gi++) {
       assert.equal(locCols[gi].length, zhCols[gi].length, `${stem}${suffix}: CI point count mismatch in group ${gi}`);
       for (let pi = 0; pi < zhCols[gi].length; pi++) {
+        assert.equal(
+          locCols[gi][pi].id,
+          zhCols[gi][pi].id,
+          `${stem}${suffix}: CI group id mismatch at group ${gi} point ${pi}`,
+        );
+        assert.equal(
+          locCols[gi][pi].N,
+          zhCols[gi][pi].N,
+          `${stem}${suffix}: CI size N mismatch in ${zhCols[gi][pi].id} point ${pi}`,
+        );
         assert.equal(
           locCols[gi][pi].col,
           zhCols[gi][pi].col,

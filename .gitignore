@@ -4,3 +4,4 @@ notes/
 *.swp
 worker/.wrangler/
 /.wrangler/
+/DocsExterne/

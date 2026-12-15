@@ -12,7 +12,7 @@ const topicsOutDir = path.join(docsDir, 'topics');
 
 const SITE_URL = 'https://hibouwu.github.io/JianyeSHI';
 const EMAIL = 'shijianye201908@163.com';
-const CSS_VERSION = '20261213-nested-lists';
+const CSS_VERSION = '20261214-article-toc';
 const ICON_VERSION = '20260812';
 const TOP_NOTE = 'Systems · Compilers · Architecture';
 const GENERATED_COMMENT =
@@ -306,7 +306,7 @@ function matchListItem(line) {
   return null;
 }
 
-function renderMarkdown(md, state = { hasMath: false }) {
+function renderMarkdown(md, state = { hasMath: false, toc: [], secCounter: 0 }, isTopLevel = true) {
   const lines = md.replace(/\r\n/g, '\n').split('\n');
   const blocks = [];
   let i = 0;
@@ -370,7 +370,14 @@ function renderMarkdown(md, state = { hasMath: false }) {
     const headingMatch = line.match(/^(#{1,4})\s+(.+?)\s*$/);
     if (headingMatch) {
       const level = Math.min(Math.max(headingMatch[1].length, 2), 4);
-      blocks.push(`<h${level}>${renderInline(headingMatch[2], state)}</h${level}>`);
+      const innerHtml = renderInline(headingMatch[2], state);
+      if (isTopLevel && level === 2) {
+        const id = `sec-${++state.secCounter}`;
+        state.toc.push({ id, html: innerHtml });
+        blocks.push(`<h2 id="${id}">${innerHtml}</h2>`);
+      } else {
+        blocks.push(`<h${level}>${innerHtml}</h${level}>`);
+      }
       i += 1;
       continue;
     }
@@ -382,7 +389,7 @@ function renderMarkdown(md, state = { hasMath: false }) {
         quoteLines.push(lines[i].replace(/^\s*>\s?/, ''));
         i += 1;
       }
-      const inner = renderMarkdown(quoteLines.join('\n'), state);
+      const inner = renderMarkdown(quoteLines.join('\n'), state, false);
       blocks.push(`<blockquote>\n${inner.html}\n</blockquote>`);
       continue;
     }
@@ -444,7 +451,7 @@ function renderMarkdown(md, state = { hasMath: false }) {
           const dedentedChildMd = childRawLines
             .map((l) => l.replace(new RegExp(`^ {0,${strip}}`), ''))
             .join('\n');
-          const childRes = renderMarkdown(dedentedChildMd, state);
+          const childRes = renderMarkdown(dedentedChildMd, state, false);
           items.push(`<li>${headHtml}\n${childRes.html}</li>`);
         } else {
           items.push(`<li>${headHtml}</li>`);
@@ -484,7 +491,7 @@ function renderMarkdown(md, state = { hasMath: false }) {
         }
         i += 1;
       }
-      const inner = renderMarkdown(innerLines.join('\n'), state);
+      const inner = renderMarkdown(innerLines.join('\n'), state, false);
       blocks.push(
         `<details class="article-details"${openAttr}>\n  <summary>${summaryHtml}</summary>\n  <div class="article-details-body">\n${inner.html}\n  </div>\n</details>`,
       );
@@ -529,7 +536,7 @@ function renderMarkdown(md, state = { hasMath: false }) {
     blocks.push(`<p>${renderInline(paraLines.join(' '), state)}</p>`);
   }
 
-  return { html: blocks.join('\n\n'), hasMath: state.hasMath };
+  return { html: blocks.join('\n\n'), hasMath: state.hasMath, toc: state.toc };
 }
 
 function formatDateDot(isoDate) {
@@ -547,13 +554,13 @@ const LANGS = {
     switchLabel: '中文',
     indexFile: 'index.html',
     feedFile: 'feed.xml',
-    feedLinkTitle: '石健晔 · 中文',
+    feedLinkTitle: 'Jianye Shi · 中文',
     contactFile: 'contact.html',
     postSuffix: '',
-    author: '石健晔',
-    siteTitle: '石健晔 · Jianye Shi',
-    heading: '石健晔<span class="name-sub" lang="en">Jianye Shi</span>',
-    description: '石健晔的技术博客：算子优化、训推系统、编译器、芯片架构与 Agent Harness。',
+    author: 'Jianye Shi',
+    siteTitle: 'Jianye Shi',
+    heading: 'Jianye Shi',
+    description: 'Jianye Shi 的技术博客：算子优化、训推系统、编译器、芯片架构与 Agent Harness。',
     tagline: '目前在巴黎萨克雷大学读高性能计算硕士。',
     skipLabel: '跳到主要内容',
     langLabel: '语言切换',
@@ -565,8 +572,10 @@ const LANGS = {
     topicEmptyText: '这个栏目还在整理中，后续笔记会陆续发在这里。',
     cv: { href: 'res/cv.pdf', label: '简历 (PDF)' },
     contactLabel: '联系与邮箱',
-    feedTitle: '石健晔 · 技术博客',
+    feedTitle: 'Jianye Shi · 技术博客',
     feedSubtitle: '算子优化、训推系统、编译器、芯片架构与 Agent Harness 笔记。',
+    tocAriaLabel: '本文目录',
+    tocLabel: (n) => `本文目录（共 ${n} 节）`,
     translationNote: null,
   },
   en: {
@@ -578,8 +587,8 @@ const LANGS = {
     contactFile: 'contact-en.html',
     postSuffix: '-en',
     author: 'Jianye Shi',
-    siteTitle: 'Jianye Shi · 石健晔',
-    heading: 'Jianye Shi<span class="name-sub" lang="zh-CN">石健晔</span>',
+    siteTitle: 'Jianye Shi',
+    heading: 'Jianye Shi',
     description: 'Technical notes by Jianye Shi on kernels, ML systems, compilers, chip architecture, and agent harnesses.',
     tagline: "Currently pursuing a master's in high-performance computing at Université Paris-Saclay.",
     skipLabel: 'Skip to main content',
@@ -594,6 +603,8 @@ const LANGS = {
     contactLabel: 'Contact &amp; Email',
     feedTitle: 'Jianye Shi · Notes',
     feedSubtitle: 'Notes on kernels, ML systems, compilers, chip architecture, and agent harnesses.',
+    tocAriaLabel: 'Table of contents',
+    tocLabel: (n) => `Contents (${n} sections)`,
     translationNote: (link) =>
       `Translated from the ${link('Chinese original')} with LLM assistance and reviewed by the author.`,
   },
@@ -606,8 +617,8 @@ const LANGS = {
     contactFile: 'contact-fr.html',
     postSuffix: '-fr',
     author: 'Jianye Shi',
-    siteTitle: 'Jianye Shi · 石健晔',
-    heading: 'Jianye Shi<span class="name-sub" lang="zh-CN">石健晔</span>',
+    siteTitle: 'Jianye Shi',
+    heading: 'Jianye Shi',
     description: 'Notes techniques de Jianye Shi sur les noyaux de calcul, les systèmes ML, les compilateurs, l’architecture et les agent harnesses.',
     tagline: "Actuellement en master de calcul haute performance à l’Université Paris-Saclay.",
     skipLabel: 'Aller au contenu principal',
@@ -623,6 +634,8 @@ const LANGS = {
     contactLabel: 'Contact',
     feedTitle: 'Jianye Shi · Notes (français)',
     feedSubtitle: 'Notes sur les noyaux de calcul, les systèmes ML, les compilateurs, l’architecture et les agent harnesses.',
+    tocAriaLabel: 'Plan de l’article',
+    tocLabel: (n) => `Plan de l’article (${n} sections)`,
     translationNote: (link) =>
       `Traduit de l’${link('original chinois')} avec l’aide d’un LLM et relu par l’auteur.`,
   },
@@ -669,6 +682,7 @@ function loadPosts() {
       outFile: `${slug}${LANGS[lang].postSuffix}.html`,
       htmlBody: rendered.html,
       hasMath: rendered.hasMath,
+      toc: rendered.toc,
     };
     if (!bySlug.has(slug)) bySlug.set(slug, {});
     bySlug.get(slug)[lang] = post;
@@ -781,6 +795,11 @@ function renderPostPage(post, pair) {
         )}</p>`
       : '';
 
+  const tocBlock =
+    post.toc && post.toc.length >= 4
+      ? `\n        <nav class="article-toc" aria-label="${escapeHtml(cfg.tocAriaLabel)}">\n          <details class="article-details">\n            <summary>${escapeHtml(cfg.tocLabel(post.toc.length))}</summary>\n            <div class="article-details-body">\n              <ol class="article-toc-list">\n${post.toc.map((item) => `                <li><a href="#${item.id}">${item.html}</a></li>`).join('\n')}\n              </ol>\n            </div>\n          </details>\n        </nav>`
+      : '';
+
   return `<!doctype html>
 ${GENERATED_COMMENT}
 <html lang="${cfg.htmlLang}">
@@ -801,7 +820,7 @@ ${renderHead({ title: pageTitle, description, assetPrefix: '../', hrefs, alterna
             <time class="article-date" datetime="${post.date}">${formatDateDot(post.date)}</time>${topicMeta}
           </div>
           <h1 class="article-title">${escapeHtml(post.title)}</h1>
-        </header>
+        </header>${tocBlock}
         <div class="article-body">
 ${post.htmlBody}
         </div>${translationNote}

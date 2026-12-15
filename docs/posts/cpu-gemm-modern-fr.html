@@ -11,9 +11,9 @@
   <link rel="icon" href="../favicon.ico?v=20260812" sizes="any">
   <link rel="icon" type="image/png" href="../favicon.png?v=20260812" sizes="512x512">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=20260812">
-  <link rel="stylesheet" href="../minimal.css?v=20261213-nested-lists">
+  <link rel="stylesheet" href="../minimal.css?v=20261214-article-toc">
   <script defer src="../analytics.js"></script>
-  <link rel="alternate" type="application/atom+xml" title="石健晔 · 中文" href="../feed.xml">
+  <link rel="alternate" type="application/atom+xml" title="Jianye Shi · 中文" href="../feed.xml">
   <link rel="alternate" type="application/atom+xml" title="Jianye Shi · English" href="../feed-en.xml">
   <link rel="alternate" type="application/atom+xml" title="Jianye Shi · Français" href="../feed-fr.xml">
   <link rel="alternate" hreflang="zh-CN" href="cpu-gemm-modern.html">
@@ -49,8 +49,25 @@
           </div>
           <h1 class="article-title">SGEMM dense haute performance sur CPU (partie 2) : modélisation multicœur, JIT en C11 pur et moteur d’exécution adaptatif moderne</h1>
         </header>
+        <nav class="article-toc" aria-label="Plan de l’article">
+          <details class="article-details">
+            <summary>Plan de l’article (8 sections)</summary>
+            <div class="article-details-body">
+              <ol class="article-toc-list">
+                <li><a href="#sec-1">Introduction</a></li>
+                <li><a href="#sec-2">Extension formelle du modèle statique au multicœur et à la topologie bi-CCD</a></li>
+                <li><a href="#sec-3">Validation expérimentale multicœur statique et dérive des paramètres entre topologies (<code>v10</code> → <code>v13</code>)</a></li>
+                <li><a href="#sec-4">De la recherche hors ligne à la détection matérielle, au solveur et au JIT en C11 pur (<code>v14</code> → <code>v15</code>)</a></li>
+                <li><a href="#sec-5">Concurrence asynchrone sans barrière globale et adaptation aux cœurs hétérogènes (<code>v16_worksteal</code>)</a></li>
+                <li><a href="#sec-6">Au-delà des matrices carrées : matrices élancées d’inférence, fusion d’opérateurs et écriture en flux hors L3 (<code>v17</code> → <code>v18</code>)</a></li>
+                <li><a href="#sec-7">Synthèse de la lignée <code>v0</code> → <code>v18</code> et extension aux instructions basse précision et matricielles</a></li>
+                <li><a href="#sec-8">Références</a></li>
+              </ol>
+            </div>
+          </details>
+        </nav>
         <div class="article-body">
-<h2>Introduction</h2>
+<h2 id="sec-1">Introduction</h2>
 
 <p>À la fin de la <a href="cpu-gemm-fr.html">première partie (évolution de l’accès mémoire monocœur et modélisation microarchitecturale analytique)</a>, nous avions porté la multiplication de matrices en simple précision (SGEMM) sur un seul cœur physique Zen 4 verrouillé à <code>2.401 GHz</code> à <code>73.28 GFLOPS</code> (<code>95.4%</code> du pic théorique monocœur de <code>76.83 GFLOPS</code>), tout en butant sur trois limites de la compilation statique par macros :</p>
 
@@ -98,7 +115,7 @@
   </div>
 </details>
 
-<h2>Extension formelle du modèle statique au multicœur et à la topologie bi-CCD</h2>
+<h2 id="sec-2">Extension formelle du modèle statique au multicœur et à la topologie bi-CCD</h2>
 
 <p>Le nid de cinq boucles GotoBLAS monocœur (boucle externe <code>jc</code> sur le macro-bloc de colonnes <span class="math-inline">\(n_c\)</span>, boucle <code>pc</code> sur la profondeur <span class="math-inline">\(k_c\)</span>, boucle <code>ic</code> sur le macro-bloc de lignes <span class="math-inline">\(m_c\)</span>, puis deux boucles internes <code>jr / ir</code> appelant le micro-noyau <span class="math-inline">\(m_r \times n_r\)</span>) comporte deux étapes de mise en forme des données : chaque pas <code>(jc, pc)</code> réorganise le sous-bloc droit <span class="math-inline">\(k_c \times n_c\)</span> dans <code>B_c</code>, et chaque pas <code>ic</code> réorganise le sous-bloc gauche <span class="math-inline">\(m_c \times k_c\)</span> dans <code>A_c</code>.</p>
 
@@ -208,7 +225,7 @@
   </div>
 </details>
 
-<h2>Validation expérimentale multicœur statique et dérive des paramètres entre topologies (<code>v10</code> → <code>v13</code>)</h2>
+<h2 id="sec-3">Validation expérimentale multicœur statique et dérive des paramètres entre topologies (<code>v10</code> → <code>v13</code>)</h2>
 
 <p>Pour ne pas brider les algorithmes multicœurs avec les anciens paramètres monocœurs, nous avons mené une recherche de paramètres indépendante en plusieurs phases sur <code>v10</code> à <code>v13</code> sous trois topologies (<code>8T (8+0)</code>, <code>8T (4+4)</code> et <code>16T (8+8)</code>), soit 248 configurations compilées et 2528 exécutions de recherche : la phase M-A explore la forme de micro-noyau et <code>KC</code> sur cinq tailles <code>{256, 512, 1024, 2048, 3072}</code>, la phase M-B balaie une grille 2D <code>7×6</code> de <code>MC × NC</code>, la phase M-C règle les distances de préchargement (<code>prefetch</code>) du micro-noyau et de l’empaquetage, la phase M-D fige le meilleur candidat sur 8 passes indépendantes en ordre direct et inverse, et la validation finale mesure des intervalles de confiance appariés <code>ABBA</code> sur 12 processus pour <strong>7 tailles tenues hors recherche (holdout)</strong> <code>{384, 768, 1023, 1025, 1536, 2560, 3840}</code>.</p>
 
@@ -489,7 +506,7 @@
 
       function heatFill(norm) {
         const t = Math.max(0, Math.min(1, norm));
-        const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme : dark)").matches;
+        const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
         const stops = dark
           ? [[0, [44, 41, 36]], [0.4, [42, 72, 92]], [0.75, [42, 106, 82]], [1, [68, 158, 116]]]
           : [[0, [240, 235, 224]], [0.4, [212, 229, 238]], [0.75, [168, 214, 194]], [1, [88, 166, 131]]];
@@ -569,7 +586,7 @@
         const tp = DATA.topologies[state.topo];
         const x0 = 54, x1 = 656, y0 = 22, y1 = 226;
         const u = state.unit;
-        const hi = u === "pct" ? 105 : (u === "speedup" ? tp.threads * 1.05 : tp.peak * 1.06);
+        const hi = u === "pct" ? 105 : (u === "speedup" ? tp.threads * 1.05 : tp.peak * 1.06);
         const my = v => y1 - (v / hi) * (y1 - y0);
         const mx = i => x0 + (i / (DATA.sizes.length - 1)) * (x1 - x0);
 
@@ -586,7 +603,7 @@
           svgEl.appendChild(mk("text", { x: x0 - 8, y: ty + 4, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 10.2, fill: "var(--n-6)" }, lbl));
         });
 
-        const capVal = u === "pct" ? 100 : (u === "speedup" ? tp.threads : tp.peak);
+        const capVal = u === "pct" ? 100 : (u === "speedup" ? tp.threads : tp.peak);
         const yp = my(capVal);
         svgEl.appendChild(mk("line", { x1: x0, y1: yp, x2: x1, y2: yp, stroke: "var(--w3-warn)", "stroke-width": 1.2, "stroke-dasharray": "5 4" }));
         const capText = u === "pct" ? "Pic 100 %" : (u === "speedup" ? `Linéaire idéal ${tp.threads},0x` : `Pic théorique ${tp.threads}T : ${tp.peak.toFixed(2)} GFLOPS`);
@@ -596,19 +613,19 @@
           const tx = mx(idx);
           const isHover = idx === state.hoverSizeIdx;
           svgEl.appendChild(mk("line", { x1: tx, y1: y0, x2: tx, y2: y1, stroke: isHover ? "var(--accent)" : "var(--n-5)", "stroke-width": isHover ? 1.4 : 0.7, "stroke-opacity": isHover ? 0.9 : 0.6 }));
-          svgEl.appendChild(mk("text", { x: tx, y: y1 + 18, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": 10, "font-weight": isHover ? "700" : "400", fill : isHover ? "var(--n-10)" : "var(--n-6)" }, String(sz)));
+          svgEl.appendChild(mk("text", { x: tx, y: y1 + 18, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": 10, "font-weight": isHover ? "700" : "400", fill: isHover ? "var(--n-10)" : "var(--n-6)" }, String(sz)));
         });
 
         tp.curves.forEach(c => {
           if (!state.activeSeries[c.id]) return;
           const col = `var(${c.colorVar})`;
           const pts = c.vals.map((gv, i) => {
-            const v = u === "pct" ? (gv / tp.peak) * 100 : (u === "speedup" ? gv / DATA.v8_1t[i] : gv);
+            const v = u === "pct" ? (gv / tp.peak) * 100 : (u === "speedup" ? gv / DATA.v8_1t[i] : gv);
             return `${mx(i).toFixed(1)},${my(Math.min(hi, Math.max(0, v))).toFixed(1)}`;
           }).join(" ");
           svgEl.appendChild(mk("polyline", { points: pts, fill: "none", stroke: col, "stroke-width": c.id === "v13" ? 2.6 : 1.9, "stroke-linecap": "round", "stroke-linejoin": "round" }));
           c.vals.forEach((gv, i) => {
-            const v = u === "pct" ? (gv / tp.peak) * 100 : (u === "speedup" ? gv / DATA.v8_1t[i] : gv);
+            const v = u === "pct" ? (gv / tp.peak) * 100 : (u === "speedup" ? gv / DATA.v8_1t[i] : gv);
             svgEl.appendChild(mk("circle", { cx: mx(i), cy: my(Math.min(hi, Math.max(0, v))), r: i === state.hoverSizeIdx ? 4.2 : 2.9, fill: col }));
           });
         });
@@ -658,13 +675,13 @@
             svgEl.appendChild(mk("rect", { x: x0, y: y0 + idx * rowH + 1, width: x1 - x0, height: rowH - 2, rx: 3, fill: "var(--n-3)", "fill-opacity": 0.45 }));
           }
           svgEl.appendChild(mk("line", { x1: x0, y1: cy, x2: x1, y2: cy, stroke: "var(--n-5)", "stroke-width": 0.7 }));
-          svgEl.appendChild(mk("text", { x: x0 - 10, y: cy + 4, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 10.5, "font-weight": isHover ? "700" : "400", fill : isHover ? "var(--n-10)" : "var(--n-8)" }, `N=${p.N}`));
+          svgEl.appendChild(mk("text", { x: x0 - 10, y: cy + 4, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 10.5, "font-weight": isHover ? "700" : "400", fill: isHover ? "var(--n-10)" : "var(--n-8)" }, `N=${p.N}`));
           const col = (/\blent\b/i.test(p.verdict)) ? "var(--w3-c7)" : (p.verdict.includes("rapide")) ? "var(--w3-c4)" : ((p.verdict.includes("Équivalent") || p.verdict.includes("Égalité"))) ? "var(--w3-warn)" : "var(--w3-c3)";
           const lx = mx(p.lo), hx = mx(p.hi), cx = mx(p.g);
           svgEl.appendChild(mk("line", { x1: lx, y1: cy, x2: hx, y2: cy, stroke: col, "stroke-width": 2.4 }));
           svgEl.appendChild(mk("circle", { cx: cx, cy: cy, r: isHover ? 4.6 : 4, fill: col }));
           const lbl = fmtSignedPct(p.g);
-          svgEl.appendChild(mk("text", { x: Math.min(x1 + 4, hx + 7), y: cy + 3.8, "font-family": "var(--font-mono)", "font-size": 10, "font-weight": isHover ? "700" : "400", fill : "var(--n-9)" }, lbl));
+          svgEl.appendChild(mk("text", { x: Math.min(x1 + 4, hx + 7), y: cy + 3.8, "font-family": "var(--font-mono)", "font-size": 10, "font-weight": isHover ? "700" : "400", fill: "var(--n-9)" }, lbl));
 
           const hit = mk("rect", { x: 10, y: y0 + idx * rowH, width: 660, height: rowH, fill: "transparent", style: "cursor:pointer" });
           hit.onmouseenter = () => { state.hoverCiIdx = idx; render(); };
@@ -708,7 +725,7 @@
             svgEl.appendChild(mk("text", {
               x: rx + cw / 2, y: ry + ch / 2 + 4, "text-anchor": "middle",
               "font-family": "var(--font-mono)", "font-size": 10,
-              "font-weight": isBest ? "700" : "500", fill : "var(--n-10)",
+              "font-weight": isBest ? "700" : "500", fill: "var(--n-10)",
               "pointer-events": "none"
             }, v.toFixed(1)));
           });
@@ -722,11 +739,11 @@
         const base = DATA.v8_1t[i];
         const rows = [
           { name: "v8 Base 1T", g: base, t: 1, col: "var(--w3-c0)" },
-          { name: "v13 1-CCD (4T 4+0)", g: DATA.topologies["4T_4p0"].curves.find(c => c.id === "v13").vals[i], t : 4, col : "var(--w3-c3)" },
-          { name: "v13 1-CCD (8T 8+0)", g: DATA.topologies["8T_8p0"].curves.find(c => c.id === "v13").vals[i], t : 8, col : "var(--w3-c4)" },
-          { name: "v13 X-CCD (8T 4+4)", g: DATA.topologies["8T_4p4"].curves.find(c => c.id === "v13").vals[i], t : 8, col : "var(--w3-c1)" },
-          { name: "v12 B partagé (16T)", g: DATA.topologies["16T_8p8"].curves.find(c => c.id === "v12").vals[i], t : 16, col : "var(--w3-c3)" },
-          { name: "v13 2-CCD (16T 8+8)", g: DATA.topologies["16T_8p8"].curves.find(c => c.id === "v13").vals[i], t : 16, col : "var(--w3-c4)" },
+          { name: "v13 1-CCD (4T 4+0)", g: DATA.topologies["4T_4p0"].curves.find(c => c.id === "v13").vals[i], t: 4, col: "var(--w3-c3)" },
+          { name: "v13 1-CCD (8T 8+0)", g: DATA.topologies["8T_8p0"].curves.find(c => c.id === "v13").vals[i], t: 8, col: "var(--w3-c4)" },
+          { name: "v13 X-CCD (8T 4+4)", g: DATA.topologies["8T_4p4"].curves.find(c => c.id === "v13").vals[i], t: 8, col: "var(--w3-c1)" },
+          { name: "v12 B partagé (16T)", g: DATA.topologies["16T_8p8"].curves.find(c => c.id === "v12").vals[i], t: 16, col: "var(--w3-c3)" },
+          { name: "v13 2-CCD (16T 8+8)", g: DATA.topologies["16T_8p8"].curves.find(c => c.id === "v13").vals[i], t: 16, col: "var(--w3-c4)" },
           { name: "openblas_zen (16T 8+8)", g: DATA.topologies["16T_8p8"].curves.find(c => c.id === "openblas_zen").vals[i], t: 16, col: "var(--w3-c6)" },
         ];
         const x0 = 152, x1 = 472, y0 = 20, rowH = 31;
@@ -878,7 +895,7 @@
 
 <p>La solution s’impose : <strong>traduire directement les équations analytiques précédentes en C, détecter au démarrage le jeu d’instructions, les caches et la topologie CCD du CPU hôte, résoudre le tuilage en quelques microsecondes et générer en mémoire à la volée (JIT) les micro-noyaux en code machine adaptés</strong>.</p>
 
-<h2>De la recherche hors ligne à la détection matérielle, au solveur et au JIT en C11 pur (<code>v14</code> → <code>v15</code>)</h2>
+<h2 id="sec-4">De la recherche hors ligne à la détection matérielle, au solveur et au JIT en C11 pur (<code>v14</code> → <code>v15</code>)</h2>
 
 <p>À l’évocation de la génération de code JIT (Just-In-Time), on pense d’abord à des bibliothèques C++ lourdes de dizaines de milliers de lignes comme LLVM, <code>asmjit</code> ou <code>Xbyak</code>. Pourtant, les instructions requises pour un micro-noyau GEMM sont très régulières : une douzaine de formes au total (quelques opérations de comptage sur registres généraux, mise à zéro vectorielle, chargements/écritures vectoriels, diffusion d’un scalaire et FMA). Dans <code>src/jit_solver.c</code> et <code>src/jit_x86.c</code>, sans aucune bibliothèque tierce, environ 2200 lignes de C11 standard suffisent pour bâtir un pipeline complet : <strong>détection matérielle → résolution analytique avec micro-étalonnage → émetteur de code machine sécurisé <code>W^X</code></strong>.</p>
 
@@ -1049,7 +1066,7 @@
   <figcaption>Courbes modernes de passage à l’échelle de v13 à v18 sur 16 cœurs à 2.401 GHz (à gauche, v18 pré-empaqueté atteignant 1178.81 GFLOPS soit 95.9% du pic théorique) et transitions aux bornes critiques sur garde-fou 1T-SUP, panneau impair N=1025 et frontière de vagues N=1056 (à droite)</figcaption>
 </figure>
 
-<h2>Concurrence asynchrone sans barrière globale et adaptation aux cœurs hétérogènes (<code>v16_worksteal</code>)</h2>
+<h2 id="sec-5">Concurrence asynchrone sans barrière globale et adaptation aux cœurs hétérogènes (<code>v16_worksteal</code>)</h2>
 
 <p>Bien que <code>v15</code> ait déjà ramené les barrières à l’intérieur de chaque CCD (par groupes de 8 cœurs), les 8 cœurs d’un domaine restent bloqués deux fois à chaque pas de profondeur <code>(jc, pc)</code> : une première fois en attendant le cœur le plus lent sur <code>pack_b</code> (protection RAW), puis une seconde fois en attendant le cœur le plus lent en fin de calcul (protection WAR).</p>
 
@@ -1176,7 +1193,7 @@ atomic_store_explicit(&amp;dr-&gt;task_done[u], s + <span class="tok-num">1</spa
   <figcaption>Vol de travail dynamique v16 en 16T homogène, 10T asymétrique 8+2 et sous perturbation CPU 7 avec latence p50/p99 à N=2560</figcaption>
 </figure>
 
-<h2>Au-delà des matrices carrées : matrices élancées d’inférence, fusion d’opérateurs et écriture en flux hors L3 (<code>v17</code> → <code>v18</code>)</h2>
+<h2 id="sec-6">Au-delà des matrices carrées : matrices élancées d’inférence, fusion d’opérateurs et écriture en flux hors L3 (<code>v17</code> → <code>v18</code>)</h2>
 
 <p>Avec <code>v16</code>, le moteur d’exécution adaptatif en C11 pur est validé sur les matrices carrées et les topologies asymétriques. Mais en apprentissage profond et en calcul scientifique, les formes s’écartent souvent du carré et le produit matriciel s’insère dans un graphe d’opérateurs. Les deux dernières étapes (<code>v17</code> et <code>v18</code>) conservent la compatibilité ascendante avec l’interface carrée <code>sgemm_fn(N, A, B, C)</code> tout en introduisant l’interface étendue rectangulaire et fusionnée <code>sgemm_ex</code> ainsi que le descripteur de poids pré-empaquetés pour résoudre quatre classes de charges réelles :</p>
 
@@ -1559,7 +1576,7 @@ typedef <span class="tok-kw">void</span> (*sgemm_ex_fn)(<span class="tok-kw">int
         <button type="button" class="w4-tab is-active" data-tab="curve">Courbes modernes</button>
         <button type="button" class="w4-tab" data-tab="ci">Tests appariés (IC 95 %)</button>
         <button type="button" class="w4-tab" data-tab="tail">Latence de queue (p50/p99)</button>
-        <button type="button" class="w4-tab" data-tab="heatmap">Cartes &amp ; balayages</button>
+        <button type="button" class="w4-tab" data-tab="heatmap">Cartes &amp; balayages</button>
       </div>
       <div class="w4-subcontrols" data-role="subcontrols"></div>
     </div>
@@ -1609,7 +1626,7 @@ typedef <span class="tok-kw">void</span> (*sgemm_ex_fn)(<span class="tok-kw">int
 
       function heatFill(norm) {
         const t = Math.max(0, Math.min(1, norm));
-        const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme : dark)").matches;
+        const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
         const stops = dark
           ? [[0, [44, 41, 36]], [0.4, [42, 72, 92]], [0.75, [42, 106, 82]], [1, [68, 158, 116]]]
           : [[0, [240, 235, 224]], [0.4, [212, 229, 238]], [0.75, [168, 214, 194]], [1, [88, 166, 131]]];
@@ -1717,7 +1734,7 @@ typedef <span class="tok-kw">void</span> (*sgemm_ex_fn)(<span class="tok-kw">int
           const tx = mx(idx);
           const isHover = idx === state.hoverSizeIdx;
           svgEl.appendChild(mk("line", { x1: tx, y1: y0, x2: tx, y2: y1, stroke: isHover ? "var(--accent)" : "var(--n-5)", "stroke-width": isHover ? 1.4 : 0.7, "stroke-opacity": isHover ? 0.9 : 0.6 }));
-          svgEl.appendChild(mk("text", { x: tx, y: y1 + 18, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": 9.6, "font-weight": isHover ? "700" : "400", fill : isHover ? "var(--n-10)" : "var(--n-6)" }, String(sz)));
+          svgEl.appendChild(mk("text", { x: tx, y: y1 + 18, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": 9.6, "font-weight": isHover ? "700" : "400", fill: isHover ? "var(--n-10)" : "var(--n-6)" }, String(sz)));
         });
 
         rg.curves.forEach(c => {
@@ -1777,12 +1794,12 @@ typedef <span class="tok-kw">void</span> (*sgemm_ex_fn)(<span class="tok-kw">int
             svgEl.appendChild(mk("rect", { x: x0, y: y0 + idx * rowH + 1, width: x1 - x0, height: rowH - 2, rx: 3, fill: "var(--n-3)", "fill-opacity": 0.45 }));
           }
           svgEl.appendChild(mk("line", { x1: x0, y1: cy, x2: x1, y2: cy, stroke: "var(--n-5)", "stroke-width": 0.7 }));
-          svgEl.appendChild(mk("text", { x: x0 - 8, y: cy + 3.6, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 9.4, "font-weight": isHover ? "700" : "400", fill : isHover ? "var(--n-10)" : "var(--n-8)" }, p.lbl));
+          svgEl.appendChild(mk("text", { x: x0 - 8, y: cy + 3.6, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 9.4, "font-weight": isHover ? "700" : "400", fill: isHover ? "var(--n-10)" : "var(--n-8)" }, p.lbl));
           const col = p.lo > 1 ? "var(--w4-c4)" : (p.hi < -1 ? "var(--w4-c7)" : "var(--w4-warn)");
           const lx = mx(p.lo), hx = mx(p.hi), cx = mx(p.g);
           svgEl.appendChild(mk("line", { x1: lx, y1: cy, x2: Math.max(lx + 1.5, hx), y2: cy, stroke: col, "stroke-width": 2.4 }));
           svgEl.appendChild(mk("circle", { cx: cx, cy: cy, r: isHover ? 4.4 : 3.7, fill: col }));
-          svgEl.appendChild(mk("text", { x: Math.min(x1 + 6, hx + 6), y: cy + 3.5, "font-family": "var(--font-mono)", "font-size": 9.6, "font-weight": isHover ? "700" : "400", fill : "var(--n-9)" }, fmtSignedPct(p.g)));
+          svgEl.appendChild(mk("text", { x: Math.min(x1 + 6, hx + 6), y: cy + 3.5, "font-family": "var(--font-mono)", "font-size": 9.6, "font-weight": isHover ? "700" : "400", fill: "var(--n-9)" }, fmtSignedPct(p.g)));
 
           const hit = mk("rect", { x: 6, y: y0 + idx * rowH, width: 668, height: rowH, fill: "transparent", style: "cursor:pointer" });
           hit.onmouseenter = () => { state.hoverCiIdx = idx; render(); };
@@ -1805,7 +1822,7 @@ typedef <span class="tok-kw">void</span> (*sgemm_ex_fn)(<span class="tok-kw">int
           const rmax = Math.max(r.bp99, r.w99) * 1.04;
           const mw = v => Math.max(2, (v / rmax) * (x1 - x0));
 
-          svgEl.appendChild(mk("text", { x: x0 - 8, y: by + 22, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 9.8, "font-weight": "600", fill : "var(--n-9)" }, r.N));
+          svgEl.appendChild(mk("text", { x: x0 - 8, y: by + 22, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 9.8, "font-weight": "600", fill: "var(--n-9)" }, r.N));
 
           svgEl.appendChild(mk("rect", { x: x0, y: by + 3, width: mw(r.bp99), height: 14, rx: 2, fill: "var(--w4-c1)", "fill-opacity": 0.30 }));
           svgEl.appendChild(mk("rect", { x: x0, y: by + 3, width: mw(r.bp50), height: 14, rx: 2, fill: "var(--w4-c1)", "fill-opacity": 0.82 }));
@@ -1813,7 +1830,7 @@ typedef <span class="tok-kw">void</span> (*sgemm_ex_fn)(<span class="tok-kw">int
 
           svgEl.appendChild(mk("rect", { x: x0, y: by + 20, width: mw(r.w99), height: 14, rx: 2, fill: "var(--w4-c4)", "fill-opacity": 0.32 }));
           svgEl.appendChild(mk("rect", { x: x0, y: by + 20, width: mw(r.w50), height: 14, rx: 2, fill: "var(--w4-c4)", "fill-opacity": 0.90 }));
-          svgEl.appendChild(mk("text", { x: x0 + mw(r.w99) + 6, y: by + 30.5, "font-family": "var(--font-mono)", "font-size": 8.9, "font-weight": "600", fill : "var(--n-10)" }, `v16 Vol : p50=${r.w50.toFixed(2)} / p99=${r.w99.toFixed(2)} ms (÷${r.cut})`));
+          svgEl.appendChild(mk("text", { x: x0 + mw(r.w99) + 6, y: by + 30.5, "font-family": "var(--font-mono)", "font-size": 8.9, "font-weight": "600", fill: "var(--n-10)" }, `v16 Vol : p50=${r.w50.toFixed(2)} / p99=${r.w99.toFixed(2)} ms (÷${r.cut})`));
         });
       }
 
@@ -1852,7 +1869,7 @@ typedef <span class="tok-kw">void</span> (*sgemm_ex_fn)(<span class="tok-kw">int
             svgEl.appendChild(mk("text", {
               x: rx + cw / 2, y: ry + ch / 2 + 4, "text-anchor": "middle",
               "font-family": "var(--font-mono)", "font-size": nc > 7 ? 8.8 : 9.8,
-              "font-weight": isBest ? "700" : "500", fill : "var(--n-10)",
+              "font-weight": isBest ? "700" : "500", fill: "var(--n-10)",
               "pointer-events": "none"
             }, v.toFixed(1)));
           });
@@ -1983,7 +2000,7 @@ sudo ./scripts/restore_env.sh</code></pre>
   </div>
 </details>
 
-<h2>Synthèse de la lignée <code>v0</code> → <code>v18</code> et extension aux instructions basse précision et matricielles</h2>
+<h2 id="sec-7">Synthèse de la lignée <code>v0</code> → <code>v18</code> et extension aux instructions basse précision et matricielles</h2>
 
 <p>Sur l’ensemble des dix-neuf versions progressives des deux parties (<code>v0</code> à <code>v18</code>), sans appeler aucune bibliothèque de calcul externe ni aucun assembleur tiers, nous sommes partis de trois boucles imbriquées en 15 lignes (<code>0.20 GFLOPS</code> sur un cœur) et n’avons introduit à chaque palier qu’une modification minimale ciblant le goulot physique mis en évidence au palier précédent, pour aboutir sur ce processeur bi-CCD à 16 cœurs verrouillé à <code>2.401 GHz</code> à un moteur adaptatif complet en C11 pur :</p>
 
@@ -2018,7 +2035,7 @@ sudo ./scripts/restore_env.sh</code></pre>
   <figcaption>Registres SIMD 1D face aux tuiles matricielles 2D Intel AMX (source : Georganas et al., TPP 2022, Fig. 2)</figcaption>
 </figure>
 
-<h2>Références</h2>
+<h2 id="sec-8">Références</h2>
 
 <ol>
 <li>Tyler M. Smith, Robert A. van de Geijn, Mikhail Smelyanskiy, Jeff R. Hammond, and Field G. Van Zee, <em>Anatomy of High-Performance Many-Threaded Matrix Multiplication</em>, IEEE IPDPS, 2014.</li>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CPU SGEMM Passage à l’échelle statique, tests appariés &amp ; cartes Dual-CCD (v10–v13)</title>
+  <title>CPU SGEMM Passage à l’échelle statique, tests appariés &amp; cartes Dual-CCD (v10–v13)</title>
   <style>
     :where(:root) {
       color-scheme: light dark;
@@ -240,7 +240,7 @@
 
       function heatFill(norm) {
         const t = Math.max(0, Math.min(1, norm));
-        const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme : dark)").matches;
+        const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
         const stops = dark
           ? [[0, [44, 41, 36]], [0.4, [42, 72, 92]], [0.75, [42, 106, 82]], [1, [68, 158, 116]]]
           : [[0, [240, 235, 224]], [0.4, [212, 229, 238]], [0.75, [168, 214, 194]], [1, [88, 166, 131]]];
@@ -320,7 +320,7 @@
         const tp = DATA.topologies[state.topo];
         const x0 = 54, x1 = 656, y0 = 22, y1 = 226;
         const u = state.unit;
-        const hi = u === "pct" ? 105 : (u === "speedup" ? tp.threads * 1.05 : tp.peak * 1.06);
+        const hi = u === "pct" ? 105 : (u === "speedup" ? tp.threads * 1.05 : tp.peak * 1.06);
         const my = v => y1 - (v / hi) * (y1 - y0);
         const mx = i => x0 + (i / (DATA.sizes.length - 1)) * (x1 - x0);
 
@@ -337,7 +337,7 @@
           svgEl.appendChild(mk("text", { x: x0 - 8, y: ty + 4, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 10.2, fill: "var(--n-6)" }, lbl));
         });
 
-        const capVal = u === "pct" ? 100 : (u === "speedup" ? tp.threads : tp.peak);
+        const capVal = u === "pct" ? 100 : (u === "speedup" ? tp.threads : tp.peak);
         const yp = my(capVal);
         svgEl.appendChild(mk("line", { x1: x0, y1: yp, x2: x1, y2: yp, stroke: "var(--w3-warn)", "stroke-width": 1.2, "stroke-dasharray": "5 4" }));
         const capText = u === "pct" ? "Pic 100 %" : (u === "speedup" ? `Linéaire idéal ${tp.threads},0x` : `Pic théorique ${tp.threads}T : ${tp.peak.toFixed(2)} GFLOPS`);
@@ -347,19 +347,19 @@
           const tx = mx(idx);
           const isHover = idx === state.hoverSizeIdx;
           svgEl.appendChild(mk("line", { x1: tx, y1: y0, x2: tx, y2: y1, stroke: isHover ? "var(--accent)" : "var(--n-5)", "stroke-width": isHover ? 1.4 : 0.7, "stroke-opacity": isHover ? 0.9 : 0.6 }));
-          svgEl.appendChild(mk("text", { x: tx, y: y1 + 18, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": 10, "font-weight": isHover ? "700" : "400", fill : isHover ? "var(--n-10)" : "var(--n-6)" }, String(sz)));
+          svgEl.appendChild(mk("text", { x: tx, y: y1 + 18, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": 10, "font-weight": isHover ? "700" : "400", fill: isHover ? "var(--n-10)" : "var(--n-6)" }, String(sz)));
         });
 
         tp.curves.forEach(c => {
           if (!state.activeSeries[c.id]) return;
           const col = `var(${c.colorVar})`;
           const pts = c.vals.map((gv, i) => {
-            const v = u === "pct" ? (gv / tp.peak) * 100 : (u === "speedup" ? gv / DATA.v8_1t[i] : gv);
+            const v = u === "pct" ? (gv / tp.peak) * 100 : (u === "speedup" ? gv / DATA.v8_1t[i] : gv);
             return `${mx(i).toFixed(1)},${my(Math.min(hi, Math.max(0, v))).toFixed(1)}`;
           }).join(" ");
           svgEl.appendChild(mk("polyline", { points: pts, fill: "none", stroke: col, "stroke-width": c.id === "v13" ? 2.6 : 1.9, "stroke-linecap": "round", "stroke-linejoin": "round" }));
           c.vals.forEach((gv, i) => {
-            const v = u === "pct" ? (gv / tp.peak) * 100 : (u === "speedup" ? gv / DATA.v8_1t[i] : gv);
+            const v = u === "pct" ? (gv / tp.peak) * 100 : (u === "speedup" ? gv / DATA.v8_1t[i] : gv);
             svgEl.appendChild(mk("circle", { cx: mx(i), cy: my(Math.min(hi, Math.max(0, v))), r: i === state.hoverSizeIdx ? 4.2 : 2.9, fill: col }));
           });
         });
@@ -409,13 +409,13 @@
             svgEl.appendChild(mk("rect", { x: x0, y: y0 + idx * rowH + 1, width: x1 - x0, height: rowH - 2, rx: 3, fill: "var(--n-3)", "fill-opacity": 0.45 }));
           }
           svgEl.appendChild(mk("line", { x1: x0, y1: cy, x2: x1, y2: cy, stroke: "var(--n-5)", "stroke-width": 0.7 }));
-          svgEl.appendChild(mk("text", { x: x0 - 10, y: cy + 4, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 10.5, "font-weight": isHover ? "700" : "400", fill : isHover ? "var(--n-10)" : "var(--n-8)" }, `N=${p.N}`));
+          svgEl.appendChild(mk("text", { x: x0 - 10, y: cy + 4, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 10.5, "font-weight": isHover ? "700" : "400", fill: isHover ? "var(--n-10)" : "var(--n-8)" }, `N=${p.N}`));
           const col = (/\blent\b/i.test(p.verdict)) ? "var(--w3-c7)" : (p.verdict.includes("rapide")) ? "var(--w3-c4)" : ((p.verdict.includes("Équivalent") || p.verdict.includes("Égalité"))) ? "var(--w3-warn)" : "var(--w3-c3)";
           const lx = mx(p.lo), hx = mx(p.hi), cx = mx(p.g);
           svgEl.appendChild(mk("line", { x1: lx, y1: cy, x2: hx, y2: cy, stroke: col, "stroke-width": 2.4 }));
           svgEl.appendChild(mk("circle", { cx: cx, cy: cy, r: isHover ? 4.6 : 4, fill: col }));
           const lbl = fmtSignedPct(p.g);
-          svgEl.appendChild(mk("text", { x: Math.min(x1 + 4, hx + 7), y: cy + 3.8, "font-family": "var(--font-mono)", "font-size": 10, "font-weight": isHover ? "700" : "400", fill : "var(--n-9)" }, lbl));
+          svgEl.appendChild(mk("text", { x: Math.min(x1 + 4, hx + 7), y: cy + 3.8, "font-family": "var(--font-mono)", "font-size": 10, "font-weight": isHover ? "700" : "400", fill: "var(--n-9)" }, lbl));
 
           const hit = mk("rect", { x: 10, y: y0 + idx * rowH, width: 660, height: rowH, fill: "transparent", style: "cursor:pointer" });
           hit.onmouseenter = () => { state.hoverCiIdx = idx; render(); };
@@ -459,7 +459,7 @@
             svgEl.appendChild(mk("text", {
               x: rx + cw / 2, y: ry + ch / 2 + 4, "text-anchor": "middle",
               "font-family": "var(--font-mono)", "font-size": 10,
-              "font-weight": isBest ? "700" : "500", fill : "var(--n-10)",
+              "font-weight": isBest ? "700" : "500", fill: "var(--n-10)",
               "pointer-events": "none"
             }, v.toFixed(1)));
           });
@@ -473,11 +473,11 @@
         const base = DATA.v8_1t[i];
         const rows = [
           { name: "v8 Base 1T", g: base, t: 1, col: "var(--w3-c0)" },
-          { name: "v13 1-CCD (4T 4+0)", g: DATA.topologies["4T_4p0"].curves.find(c => c.id === "v13").vals[i], t : 4, col : "var(--w3-c3)" },
-          { name: "v13 1-CCD (8T 8+0)", g: DATA.topologies["8T_8p0"].curves.find(c => c.id === "v13").vals[i], t : 8, col : "var(--w3-c4)" },
-          { name: "v13 X-CCD (8T 4+4)", g: DATA.topologies["8T_4p4"].curves.find(c => c.id === "v13").vals[i], t : 8, col : "var(--w3-c1)" },
-          { name: "v12 B partagé (16T)", g: DATA.topologies["16T_8p8"].curves.find(c => c.id === "v12").vals[i], t : 16, col : "var(--w3-c3)" },
-          { name: "v13 2-CCD (16T 8+8)", g: DATA.topologies["16T_8p8"].curves.find(c => c.id === "v13").vals[i], t : 16, col : "var(--w3-c4)" },
+          { name: "v13 1-CCD (4T 4+0)", g: DATA.topologies["4T_4p0"].curves.find(c => c.id === "v13").vals[i], t: 4, col: "var(--w3-c3)" },
+          { name: "v13 1-CCD (8T 8+0)", g: DATA.topologies["8T_8p0"].curves.find(c => c.id === "v13").vals[i], t: 8, col: "var(--w3-c4)" },
+          { name: "v13 X-CCD (8T 4+4)", g: DATA.topologies["8T_4p4"].curves.find(c => c.id === "v13").vals[i], t: 8, col: "var(--w3-c1)" },
+          { name: "v12 B partagé (16T)", g: DATA.topologies["16T_8p8"].curves.find(c => c.id === "v12").vals[i], t: 16, col: "var(--w3-c3)" },
+          { name: "v13 2-CCD (16T 8+8)", g: DATA.topologies["16T_8p8"].curves.find(c => c.id === "v13").vals[i], t: 16, col: "var(--w3-c4)" },
           { name: "openblas_zen (16T 8+8)", g: DATA.topologies["16T_8p8"].curves.find(c => c.id === "openblas_zen").vals[i], t: 16, col: "var(--w3-c6)" },
         ];
         const x0 = 152, x1 = 472, y0 = 20, rowH = 31;

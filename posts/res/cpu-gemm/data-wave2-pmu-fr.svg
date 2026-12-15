@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 366" width="760" height="366">
-  <text x="16.0" y="18.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="11.4" font-weight="600" fill="#3d3b36">Compteurs PMU phase 2 (v4-v9) : N=1024 (haut) vs N=2048 (bas)</text>
+  <text x="16.0" y="18.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="11.4" font-weight="600" fill="#3d3b36">Compteurs PMU phase 2 (v4-v9) : N=1024 (haut) vs N=2048 (bas)</text>
   <text x="744.0" y="18.0" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" fill="#635f58">Haut N=1024 · Bas (N=2048) · 2.401 GHz</text>
   <line x1="16" y1="28" x2="744" y2="28" stroke="#e2dfd7" stroke-width="1"/>
   <text x="64.0" y="46.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="10.5" font-weight="600" fill="#3d3b36">FLOP/cycle effectifs (pic 32)</text>
@@ -51,7 +51,7 @@
   <rect x="296.0" y="158.5" width="36.4" height="7.0" rx="1.2" fill="#c4682b" fill-opacity="0.90"/>
   <rect x="296.0" y="166.5" width="35.8" height="5.0" rx="1.0" fill="#c4682b" fill-opacity="0.35"/>
   <text x="405.0" y="168.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" fill="#3d3b36">1.68 (1.65)</text>
-  <text x="528.0" y="46.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="10.5" font-weight="600" fill="#3d3b36">Défauts L1d sur demande (%)</text>
+  <text x="528.0" y="46.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="10.5" font-weight="600" fill="#3d3b36">Rempl. L1d à la demande / load (%)</text>
   <line x1="528.0" y1="52.0" x2="528.0" y2="175.0" stroke="#8a867e" stroke-width="0.9"/>
   <line x1="580.0" y1="52.0" x2="580.0" y2="175.0" stroke="#ece9e1" stroke-width="0.8"/>
   <rect x="528.0" y="56.0" width="33.9" height="7.0" rx="1.2" fill="#8a867e" fill-opacity="0.90"/>
@@ -134,5 +134,5 @@
   <rect x="528.0" y="318.5" width="92.4" height="5.0" rx="1.0" fill="#b83a3a" fill-opacity="0.35"/>
   <text x="637.0" y="320.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#b83a3a">10.6 (12.0)</text>
   <line x1="16" y1="184" x2="744" y2="184" stroke="#ece7de" stroke-width="1"/>
-  <text x="16.0" y="352.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#635f58">Note : v7/v8 abaissent la file load de 24.1% à 0.38%-0.81% (95.1% du pic) ; v9 (24 acc.) sature l’ordonnanceur FP à 10.6%-12.0%</text>
+  <text x="16.0" y="352.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#635f58">Note : v7/v8 abaissent la file load de 24.1% à 0.38%-0.81% (95.1% du pic) ; v9 (24 acc.) sature l’ordonnanceur FP à 10.6%-12.0%</text>
 </svg>

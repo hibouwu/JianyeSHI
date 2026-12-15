@@ -11,9 +11,9 @@
   <link rel="icon" href="../favicon.ico?v=20260812" sizes="any">
   <link rel="icon" type="image/png" href="../favicon.png?v=20260812" sizes="512x512">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=20260812">
-  <link rel="stylesheet" href="../minimal.css?v=20261213-nested-lists">
+  <link rel="stylesheet" href="../minimal.css?v=20261214-article-toc">
   <script defer src="../analytics.js"></script>
-  <link rel="alternate" type="application/atom+xml" title="石健晔 · 中文" href="../feed.xml">
+  <link rel="alternate" type="application/atom+xml" title="Jianye Shi · 中文" href="../feed.xml">
   <link rel="alternate" type="application/atom+xml" title="Jianye Shi · English" href="../feed-en.xml">
   <link rel="alternate" type="application/atom+xml" title="Jianye Shi · Français" href="../feed-fr.xml">
   <link rel="alternate" hreflang="zh-CN" href="cpu-gemm-modern.html">
@@ -49,8 +49,25 @@
           </div>
           <h1 class="article-title">High-Performance SGEMM on Modern CPUs (Part 2): Multicore Modeling, Pure C11 JIT, and Adaptive Runtime</h1>
         </header>
+        <nav class="article-toc" aria-label="Table of contents">
+          <details class="article-details">
+            <summary>Contents (8 sections)</summary>
+            <div class="article-details-body">
+              <ol class="article-toc-list">
+                <li><a href="#sec-1">Introduction</a></li>
+                <li><a href="#sec-2">Formal Extension to Multicore and Dual-CCD Topologies</a></li>
+                <li><a href="#sec-3">Empirical Multicore Evolution and Cross-Topology Drift (<code>v10</code> to <code>v13</code>)</a></li>
+                <li><a href="#sec-4">From Offline Search to Pure C11 Hardware Probing, Solver, and Runtime JIT (<code>v14</code> to <code>v15</code>)</a></li>
+                <li><a href="#sec-5">Barrier-Free Asynchronous Concurrency and Asymmetric Core Adaptation (<code>v16_worksteal</code>)</a></li>
+                <li><a href="#sec-6">Beyond Square Matrices: Skinny Inference Shapes, Epilogue Fusion, and Above-L3 Streaming Stores (<code>v17</code> to <code>v18</code>)</a></li>
+                <li><a href="#sec-7">Full Progression Summary (<code>v0</code> to <code>v18</code>) and Extensions to Low-Precision and Matrix-Tile Instructions</a></li>
+                <li><a href="#sec-8">References</a></li>
+              </ol>
+            </div>
+          </details>
+        </nav>
         <div class="article-body">
-<h2>Introduction</h2>
+<h2 id="sec-1">Introduction</h2>
 
 <p>At the end of <a href="cpu-gemm-en.html">Part 1 (Single-Core Memory Hierarchy Evolution and Microarchitectural Analytical Modeling)</a>, single-precision matrix multiplication (SGEMM) on a single Zen 4 physical core locked at <code>2.401 GHz</code> reached <code>73.28 GFLOPS</code> (<code>95.4%</code> of the <code>76.83 GFLOPS</code> single-core theoretical peak). That static macro-compiled approach also hit three walls:</p>
 
@@ -98,7 +115,7 @@
   </div>
 </details>
 
-<h2>Formal Extension to Multicore and Dual-CCD Topologies</h2>
+<h2 id="sec-2">Formal Extension to Multicore and Dual-CCD Topologies</h2>
 
 <p>The single-core GotoBLAS five-loop nest (outer <code>jc</code> over column macroblocks <span class="math-inline">\(n_c\)</span>, <code>pc</code> over depth blocks <span class="math-inline">\(k_c\)</span>, <code>ic</code> over row macroblocks <span class="math-inline">\(m_c\)</span>, and inner <code>jr / ir</code> calling the <span class="math-inline">\(m_r \times n_r\)</span> microkernel) performs two packing steps: every <code>(jc, pc)</code> step packs a <span class="math-inline">\(k_c \times n_c\)</span> submatrix of <span class="math-inline">\(B\)</span> into <code>B_c</code>, and every <code>ic</code> step packs an <span class="math-inline">\(m_c \times k_c\)</span> submatrix of <span class="math-inline">\(A\)</span> into <code>A_c</code>.</p>
 
@@ -208,7 +225,7 @@
   </div>
 </details>
 
-<h2>Empirical Multicore Evolution and Cross-Topology Drift (<code>v10</code> to <code>v13</code>)</h2>
+<h2 id="sec-3">Empirical Multicore Evolution and Cross-Topology Drift (<code>v10</code> to <code>v13</code>)</h2>
 
 <p>To prevent stale single-core parameters from masking multicore performance, we ran independent multi-stage parameter searches for <code>v10</code> through <code>v13</code> across <code>8T (8+0)</code>, <code>8T (4+4)</code>, and <code>16T (8+8)</code> (compiling 248 candidate configurations and running 2,528 search processes): Stage M-A screened microkernel shapes and <code>KC</code> on <code>{256, 512, 1024, 2048, 3072}</code>, Stage M-B swept a <code>7x6</code> <code>MC x NC</code> grid, Stage M-C swept microkernel and packing prefetch distances, Stage M-D locked the winner with 8 forward/reverse verification rounds, and finally 12-process <code>ABBA</code> paired confidence intervals were measured on <strong>7 held-out sizes never seen during search</strong>: <code>{384, 768, 1023, 1025, 1536, 2560, 3840}</code>.</p>
 
@@ -878,7 +895,7 @@
 
 <p>The solution is direct: <strong>encode the analytical model directly in C, probe the CPU's ISA, caches, and CCD topology at startup, compute blocking parameters online in microseconds, and JIT-compile the matching machine-code microkernels in memory.</strong></p>
 
-<h2>From Offline Search to Pure C11 Hardware Probing, Solver, and Runtime JIT (<code>v14</code> to <code>v15</code>)</h2>
+<h2 id="sec-4">From Offline Search to Pure C11 Hardware Probing, Solver, and Runtime JIT (<code>v14</code> to <code>v15</code>)</h2>
 
 <p>Runtime JIT code generation often brings to mind tens of thousands of lines of C++ dependencies such as LLVM, <code>asmjit</code>, or <code>Xbyak</code>. In reality, a GEMM microkernel uses a narrow, regular set of instructions: general-purpose counter arithmetic, vector zeroing, vector loads and stores, scalar broadcasts, and FMA multiply-adds. In <code>src/jit_solver.c</code> and <code>src/jit_x86.c</code>, roughly 2,200 lines of standard C11 with zero external dependencies implement a complete <strong>hardware probe -&gt; analytical solver &amp; micro-calibration -&gt; <code>W^X</code> machine-code emitter</strong> pipeline:</p>
 
@@ -1050,7 +1067,7 @@
   <figcaption>Modern scaling trends for v13-v18 on 16 cores at 2.401 GHz (left, prepacked v18 peaking at 1178.81 GFLOPS or 95.9% of theoretical peak) and transitions at small-matrix 1T-SUP guard, N=1025 odd panel, and N=1056 wave boundary (right)</figcaption>
 </figure>
 
-<h2>Barrier-Free Asynchronous Concurrency and Asymmetric Core Adaptation (<code>v16_worksteal</code>)</h2>
+<h2 id="sec-5">Barrier-Free Asynchronous Concurrency and Asymmetric Core Adaptation (<code>v16_worksteal</code>)</h2>
 
 <p>Although <code>v15</code> shrinks barriers inside each CCD (groups of 8 cores), every <code>(jc, pc)</code> depth step still blocks the 8 cores in a domain twice: first waiting for the slowest thread to finish packing <code>B_c</code> (RAW guard), then waiting for the slowest thread to finish computing its tiles (WAR guard).</p>
 
@@ -1177,7 +1194,7 @@ atomic_store_explicit(&amp;dr-&gt;task_done[u], s + <span class="tok-num">1</spa
   <figcaption>v16 dynamic work stealing across homogeneous 16T, asymmetric 8+2 10T, and CPU 7 spin interference with N=2560 tail latency</figcaption>
 </figure>
 
-<h2>Beyond Square Matrices: Skinny Inference Shapes, Epilogue Fusion, and Above-L3 Streaming Stores (<code>v17</code> to <code>v18</code>)</h2>
+<h2 id="sec-6">Beyond Square Matrices: Skinny Inference Shapes, Epilogue Fusion, and Above-L3 Streaming Stores (<code>v17</code> to <code>v18</code>)</h2>
 
 <p>With <code>v16</code>, the pure C11 adaptive runtime covers square and asymmetric multicore execution. Deep learning inference and scientific workloads also run skinny matrix shapes, fuse elementwise epilogues, reuse static weights across calls, and exceed total L3 capacity. Keeping backward compatibility with <code>sgemm_fn(N, A, B, C)</code>, versions <code>v17</code> and <code>v18</code> expose the general rectangular and fused API <code>sgemm_ex</code> plus a persistent weight-prepacking handle:</p>
 
@@ -1982,7 +1999,7 @@ sudo ./scripts/restore_env.sh</code></pre>
   </div>
 </details>
 
-<h2>Full Progression Summary (<code>v0</code> to <code>v18</code>) and Extensions to Low-Precision and Matrix-Tile Instructions</h2>
+<h2 id="sec-7">Full Progression Summary (<code>v0</code> to <code>v18</code>) and Extensions to Low-Precision and Matrix-Tile Instructions</h2>
 
 <p>Across all nineteen versions (<code>v0</code> to <code>v18</code>) in Parts 1 and 2, no third-party compute library or external assembler is linked. Starting from a 15-line triple loop (<code>0.20 GFLOPS</code> on 1 core), each step isolates one hardware bottleneck exposed by the previous step, building a self-contained pure C11 adaptive GEMM runtime on a single <code>2.401 GHz</code> 16-core dual-CCD processor:</p>
 
@@ -2017,7 +2034,7 @@ sudo ./scripts/restore_env.sh</code></pre>
   <figcaption>1D SIMD outer-product vs 2D Intel AMX tile register layout (source: Georganas et al., TPP 2022, Fig. 2)</figcaption>
 </figure>
 
-<h2>References</h2>
+<h2 id="sec-8">References</h2>
 
 <ol>
 <li>Tyler M. Smith, Robert A. van de Geijn, Mikhail Smelyanskiy, Jeff R. Hammond, and Field G. Van Zee, <em>Anatomy of High-Performance Many-Threaded Matrix Multiplication</em>, IEEE IPDPS, 2014.</li>

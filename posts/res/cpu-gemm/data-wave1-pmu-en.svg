@@ -65,7 +65,7 @@
   <rect x="322.0" y="192.5" width="34.1" height="6.8" rx="1.2" fill="#b83a3a" fill-opacity="0.90"/>
   <rect x="322.0" y="200.1" width="33.6" height="4.8" rx="1.0" fill="#b83a3a" fill-opacity="0.34"/>
   <text x="439.0" y="202.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="400" fill="#3d3b36">1.89 (1.86)</text>
-  <text x="540.0" y="46.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="10.8" font-weight="600" fill="#3d3b36">L1d demand miss rate (%)</text>
+  <text x="540.0" y="46.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="10.8" font-weight="600" fill="#3d3b36">L1d demand fills/load (%)</text>
   <line x1="540.0" y1="52.0" x2="540.0" y2="208.0" stroke="#8a867e" stroke-width="0.9"/>
   <line x1="596.0" y1="52.0" x2="596.0" y2="208.0" stroke="#ebe7de" stroke-width="0.8"/>
   <rect x="540.0" y="56.0" width="103.7" height="6.8" rx="1.2" fill="#8a867e" fill-opacity="0.90"/>
@@ -182,5 +182,5 @@
   <rect x="540.0" y="378.1" width="75.9" height="4.8" rx="1.0" fill="#b83a3a" fill-opacity="0.34"/>
   <text x="657.0" y="380.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="400" fill="#3d3b36">52.8 (51.5)</text>
   <line x1="16" y1="210" x2="744" y2="210" stroke="#ebe7de" stroke-width="1"/>
-  <text x="16" y="410" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.8" fill="#635f58">Note: v4 already cuts L1d and DTLB misses; only Load Queue Full stays high at 24.1% (below 0.6% in both OpenBLAS kernels)</text>
+  <text x="16" y="410" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="9.8" fill="#635f58">Note: v4 already cuts L1d demand fills and DTLB misses; only Load Queue Full stays high at 24.1% (below 0.6% in OpenBLAS)</text>
 </svg>

@@ -337,10 +337,10 @@
           }
         },
         l1d_miss: {
-          label: "L1d miss %",
+          label: "L1d demand fills/load %",
           unit: "%",
           max: 60,
-          note: "v1 contiguous access cuts demand misses from 30.7%–50.0% down to 2.15%–2.34%; v4 micropanel packing drops to 1.12%–1.93%, and openblas_avx2 further down to 0.57%–0.63%",
+          note: "Defined as ls_dmnd_fills_from_sys.all / ls_dispatch.ld_dispatch: v1 cuts demand fills per load from 30.7%–50.0% down to 2.15%–2.34%; v4 drops to 1.12%–1.93%, and openblas_avx2 down to 0.57%–0.63%",
           data: {
             "512":  [47.3, 2.15, 3.12, 31.1, 9.93, 1.93, 0.574, 1.83],
             "1023": [30.7, 2.25, 3.29, 31.3, 19.1, 1.12, 0.629, 3.30],

@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 248" width="760" height="248">
   <line x1="58.0" y1="14" x2="76.0" y2="14" stroke="#2b7a57" stroke-width="2.3"/>
   <circle cx="67.0" cy="14" r="3.1" fill="#2b7a57"/>
-  <text x="82.0" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="11.5" fill="#3d3b36">v7 (6×16+栅栏) 对比 v6 (8×8)</text>
-  <line x1="283.0" y1="14" x2="301.0" y2="14" stroke="#3b6e8c" stroke-width="2.3"/>
-  <circle cx="292.0" cy="14" r="3.1" fill="#3b6e8c"/>
-  <text x="307.0" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="11.5" fill="#3d3b36">v7 (纯 C) 对比 openblas_avx2 (Zen 汇编)</text>
-  <text x="738" y="18" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" fill="#635f58">12 进程 ABBA 配对 · 竖线为 95% CI</text>
+  <text x="82.0" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="11.0" fill="#3d3b36">v7 (6×16+栅栏) 对比 v6 (8×8)</text>
+  <line x1="254.0" y1="14" x2="272.0" y2="14" stroke="#3b6e8c" stroke-width="2.3"/>
+  <circle cx="263.0" cy="14" r="3.1" fill="#3b6e8c"/>
+  <text x="277.0" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="10.8" fill="#3d3b36">v7 (C intrinsics) 对比 openblas_avx2 (Zen 汇编)</text>
+  <text x="738" y="18" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.2" fill="#635f58">12 进程 ABBA 配对 · 竖线为 95% CI</text>
   <line x1="58" y1="28" x2="738" y2="28" stroke="#e2dfd7" stroke-width="1"/>
   <rect x="58.0" y="175.5" width="680.0" height="15.2" fill="#8a867e" fill-opacity="0.10"/>
   <line x1="58.0" y1="175.5" x2="738.0" y2="175.5" stroke="#b5b0a6" stroke-width="0.9" stroke-dasharray="3 3"/>

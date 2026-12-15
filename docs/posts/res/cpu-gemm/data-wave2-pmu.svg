@@ -51,7 +51,7 @@
   <rect x="296.0" y="158.5" width="36.4" height="7.0" rx="1.2" fill="#c4682b" fill-opacity="0.90"/>
   <rect x="296.0" y="166.5" width="35.8" height="5.0" rx="1.0" fill="#c4682b" fill-opacity="0.35"/>
   <text x="405.0" y="168.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" fill="#3d3b36">1.68 (1.65)</text>
-  <text x="528.0" y="46.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="10.5" font-weight="600" fill="#3d3b36">L1d 需求未命中率（%）</text>
+  <text x="528.0" y="46.0" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif" font-size="10.5" font-weight="600" fill="#3d3b36">L1d 需求填充/加载（%）</text>
   <line x1="528.0" y1="52.0" x2="528.0" y2="175.0" stroke="#8a867e" stroke-width="0.9"/>
   <line x1="580.0" y1="52.0" x2="580.0" y2="175.0" stroke="#ece9e1" stroke-width="0.8"/>
   <rect x="528.0" y="56.0" width="33.9" height="7.0" rx="1.2" fill="#8a867e" fill-opacity="0.90"/>

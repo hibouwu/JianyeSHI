@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CPU SGEMM JIT C11 pur, vol de travail &amp ; matrices fines/pré-packing (v14–v18)</title>
+  <title>CPU SGEMM JIT C11 pur, vol de travail &amp; matrices fines/pré-packing (v14–v18)</title>
   <style>
     :where(:root) {
       color-scheme: light dark;
@@ -203,7 +203,7 @@
         <button type="button" class="w4-tab is-active" data-tab="curve">Courbes modernes</button>
         <button type="button" class="w4-tab" data-tab="ci">Tests appariés (IC 95 %)</button>
         <button type="button" class="w4-tab" data-tab="tail">Latence de queue (p50/p99)</button>
-        <button type="button" class="w4-tab" data-tab="heatmap">Cartes &amp ; balayages</button>
+        <button type="button" class="w4-tab" data-tab="heatmap">Cartes &amp; balayages</button>
       </div>
       <div class="w4-subcontrols" data-role="subcontrols"></div>
     </div>
@@ -253,7 +253,7 @@
 
       function heatFill(norm) {
         const t = Math.max(0, Math.min(1, norm));
-        const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme : dark)").matches;
+        const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
         const stops = dark
           ? [[0, [44, 41, 36]], [0.4, [42, 72, 92]], [0.75, [42, 106, 82]], [1, [68, 158, 116]]]
           : [[0, [240, 235, 224]], [0.4, [212, 229, 238]], [0.75, [168, 214, 194]], [1, [88, 166, 131]]];
@@ -361,7 +361,7 @@
           const tx = mx(idx);
           const isHover = idx === state.hoverSizeIdx;
           svgEl.appendChild(mk("line", { x1: tx, y1: y0, x2: tx, y2: y1, stroke: isHover ? "var(--accent)" : "var(--n-5)", "stroke-width": isHover ? 1.4 : 0.7, "stroke-opacity": isHover ? 0.9 : 0.6 }));
-          svgEl.appendChild(mk("text", { x: tx, y: y1 + 18, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": 9.6, "font-weight": isHover ? "700" : "400", fill : isHover ? "var(--n-10)" : "var(--n-6)" }, String(sz)));
+          svgEl.appendChild(mk("text", { x: tx, y: y1 + 18, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": 9.6, "font-weight": isHover ? "700" : "400", fill: isHover ? "var(--n-10)" : "var(--n-6)" }, String(sz)));
         });
 
         rg.curves.forEach(c => {
@@ -421,12 +421,12 @@
             svgEl.appendChild(mk("rect", { x: x0, y: y0 + idx * rowH + 1, width: x1 - x0, height: rowH - 2, rx: 3, fill: "var(--n-3)", "fill-opacity": 0.45 }));
           }
           svgEl.appendChild(mk("line", { x1: x0, y1: cy, x2: x1, y2: cy, stroke: "var(--n-5)", "stroke-width": 0.7 }));
-          svgEl.appendChild(mk("text", { x: x0 - 8, y: cy + 3.6, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 9.4, "font-weight": isHover ? "700" : "400", fill : isHover ? "var(--n-10)" : "var(--n-8)" }, p.lbl));
+          svgEl.appendChild(mk("text", { x: x0 - 8, y: cy + 3.6, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 9.4, "font-weight": isHover ? "700" : "400", fill: isHover ? "var(--n-10)" : "var(--n-8)" }, p.lbl));
           const col = p.lo > 1 ? "var(--w4-c4)" : (p.hi < -1 ? "var(--w4-c7)" : "var(--w4-warn)");
           const lx = mx(p.lo), hx = mx(p.hi), cx = mx(p.g);
           svgEl.appendChild(mk("line", { x1: lx, y1: cy, x2: Math.max(lx + 1.5, hx), y2: cy, stroke: col, "stroke-width": 2.4 }));
           svgEl.appendChild(mk("circle", { cx: cx, cy: cy, r: isHover ? 4.4 : 3.7, fill: col }));
-          svgEl.appendChild(mk("text", { x: Math.min(x1 + 6, hx + 6), y: cy + 3.5, "font-family": "var(--font-mono)", "font-size": 9.6, "font-weight": isHover ? "700" : "400", fill : "var(--n-9)" }, fmtSignedPct(p.g)));
+          svgEl.appendChild(mk("text", { x: Math.min(x1 + 6, hx + 6), y: cy + 3.5, "font-family": "var(--font-mono)", "font-size": 9.6, "font-weight": isHover ? "700" : "400", fill: "var(--n-9)" }, fmtSignedPct(p.g)));
 
           const hit = mk("rect", { x: 6, y: y0 + idx * rowH, width: 668, height: rowH, fill: "transparent", style: "cursor:pointer" });
           hit.onmouseenter = () => { state.hoverCiIdx = idx; render(); };
@@ -449,7 +449,7 @@
           const rmax = Math.max(r.bp99, r.w99) * 1.04;
           const mw = v => Math.max(2, (v / rmax) * (x1 - x0));
 
-          svgEl.appendChild(mk("text", { x: x0 - 8, y: by + 22, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 9.8, "font-weight": "600", fill : "var(--n-9)" }, r.N));
+          svgEl.appendChild(mk("text", { x: x0 - 8, y: by + 22, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": 9.8, "font-weight": "600", fill: "var(--n-9)" }, r.N));
 
           svgEl.appendChild(mk("rect", { x: x0, y: by + 3, width: mw(r.bp99), height: 14, rx: 2, fill: "var(--w4-c1)", "fill-opacity": 0.30 }));
           svgEl.appendChild(mk("rect", { x: x0, y: by + 3, width: mw(r.bp50), height: 14, rx: 2, fill: "var(--w4-c1)", "fill-opacity": 0.82 }));
@@ -457,7 +457,7 @@
 
           svgEl.appendChild(mk("rect", { x: x0, y: by + 20, width: mw(r.w99), height: 14, rx: 2, fill: "var(--w4-c4)", "fill-opacity": 0.32 }));
           svgEl.appendChild(mk("rect", { x: x0, y: by + 20, width: mw(r.w50), height: 14, rx: 2, fill: "var(--w4-c4)", "fill-opacity": 0.90 }));
-          svgEl.appendChild(mk("text", { x: x0 + mw(r.w99) + 6, y: by + 30.5, "font-family": "var(--font-mono)", "font-size": 8.9, "font-weight": "600", fill : "var(--n-10)" }, `v16 Vol : p50=${r.w50.toFixed(2)} / p99=${r.w99.toFixed(2)} ms (÷${r.cut})`));
+          svgEl.appendChild(mk("text", { x: x0 + mw(r.w99) + 6, y: by + 30.5, "font-family": "var(--font-mono)", "font-size": 8.9, "font-weight": "600", fill: "var(--n-10)" }, `v16 Vol : p50=${r.w50.toFixed(2)} / p99=${r.w99.toFixed(2)} ms (÷${r.cut})`));
         });
       }
 
@@ -496,7 +496,7 @@
             svgEl.appendChild(mk("text", {
               x: rx + cw / 2, y: ry + ch / 2 + 4, "text-anchor": "middle",
               "font-family": "var(--font-mono)", "font-size": nc > 7 ? 8.8 : 9.8,
-              "font-weight": isBest ? "700" : "500", fill : "var(--n-10)",
+              "font-weight": isBest ? "700" : "500", fill: "var(--n-10)",
               "pointer-events": "none"
             }, v.toFixed(1)));
           });

@@ -290,12 +290,12 @@
 
       const SIZES = [64, 128, 256, 511, 512, 513, 1023, 1024, 1025, 2048];
       const CURVE = [
-        { id: "v0", name : "v0 naive", color : "var(--w1-c0)", dash : "", vals: [2.63, 2.10, 1.60, 1.67, 0.60, 1.66, 1.24, 0.25, 1.24, 0.20] },
-        { id: "v1", name : "v1 ikj_scalar", color : "var(--w1-c1)", dash : "", vals: [4.43, 4.51, 4.53, 4.39, 4.41, 4.41, 4.38, 4.40, 4.38, 4.39] },
-        { id: "v2", name : "v2 blocked_scalar", color : "var(--w1-c2)", dash : "", vals: [4.43, 4.51, 4.54, 4.37, 4.52, 4.43, 4.44, 4.49, 4.45, 4.47] },
-        { id: "v2b", name : "v2b blocked_autovec", color : "var(--w1-c3)", dash : "", vals: [28.16, 32.87, 36.51, 21.86, 32.75, 20.23, 20.40, 30.60, 19.56, 30.12] },
-        { id: "v3", name : "v3 avx2_8x8", color : "var(--w1-c4)", dash : "", vals: [60.17, 61.39, 58.62, 26.18, 51.53, 40.12, 24.08, 38.74, 33.21, 38.46] },
-        { id: "v4", name : "v4 avx2_gotoblas_pack", color : "var(--w1-c5)", dash : "", vals: [48.35, 55.19, 59.81, 60.70, 60.77, 58.54, 60.95, 60.25, 60.02, 61.31] },
+        { id: "v0", name: "v0 naive", color: "var(--w1-c0)", dash: "", vals: [2.63, 2.10, 1.60, 1.67, 0.60, 1.66, 1.24, 0.25, 1.24, 0.20] },
+        { id: "v1", name: "v1 ikj_scalar", color: "var(--w1-c1)", dash: "", vals: [4.43, 4.51, 4.53, 4.39, 4.41, 4.41, 4.38, 4.40, 4.38, 4.39] },
+        { id: "v2", name: "v2 blocked_scalar", color: "var(--w1-c2)", dash: "", vals: [4.43, 4.51, 4.54, 4.37, 4.52, 4.43, 4.44, 4.49, 4.45, 4.47] },
+        { id: "v2b", name: "v2b blocked_autovec", color: "var(--w1-c3)", dash: "", vals: [28.16, 32.87, 36.51, 21.86, 32.75, 20.23, 20.40, 30.60, 19.56, 30.12] },
+        { id: "v3", name: "v3 avx2_8x8", color: "var(--w1-c4)", dash: "", vals: [60.17, 61.39, 58.62, 26.18, 51.53, 40.12, 24.08, 38.74, 33.21, 38.46] },
+        { id: "v4", name: "v4 avx2_gotoblas_pack", color: "var(--w1-c5)", dash: "", vals: [48.35, 55.19, 59.81, 60.70, 60.77, 58.54, 60.95, 60.25, 60.02, 61.31] },
         { id: "openblas_avx2", name: "openblas_avx2 (1T, Zen)", color: "var(--w1-c7)", dash: "3 2.5", vals: [49.46, 59.00, 66.31, 66.95, 69.97, 68.43, 70.03, 72.09, 70.74, 72.84] },
         { id: "openblas", name: "openblas (1T, AVX-512)", color: "var(--w1-c6)", dash: "6 3", vals: [73.30, 64.45, 67.45, 65.81, 68.61, 67.02, 66.88, 68.97, 67.38, 69.74] }
       ];
@@ -337,10 +337,10 @@
           }
         },
         l1d_miss: {
-          label: "Défauts L1d %",
+          label: "Rempl. L1d demande / load %",
           unit: "%",
           max: 60,
-          note: "L’accès contigu de v1 réduit les défauts à la demande de 30,7 %–50,0 % à 2,15 %–2,34 % ; le compactage de micropanneaux v4 descend à 1,12 %–1,93 %, et openblas_avx2 à 0,57 %–0,63 %",
+          note: "Défini par ls_dmnd_fills_from_sys.all / ls_dispatch.ld_dispatch : l’accès contigu de v1 ramène ce ratio de 30,7 %–50,0 % à 2,15 %–2,34 % ; v4 descend à 1,12 %–1,93 %, et openblas_avx2 à 0,57 %–0,63 %",
           data: {
             "512":  [47.3, 2.15, 3.12, 31.1, 9.93, 1.93, 0.574, 1.83],
             "1023": [30.7, 2.25, 3.29, 31.3, 19.1, 1.12, 0.629, 3.30],
@@ -376,9 +376,9 @@
 
       const BS_GRID = [16, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024, 1536, 2048];
       const BS_SERIES = [
-        { id: "v2", name : "v2 blocked_scalar (Phase B / fixé 4.51)", color : "var(--w1-c2)", vals: [3.67, 4.12, 4.29, 4.35, 4.37, 4.42, 4.47, 4.51, 4.34, 4.30, 4.33, 4.41, 4.41, 4.45] },
-        { id: "v2b", name : "v2b blocked_autovec (Phase B 32.49 / fixé 32.54)", color : "var(--w1-c3)", vals: [7.88, 14.41, 20.13, 24.86, 24.97, 28.81, 29.95, 32.49, 31.77, 28.26, 28.99, 29.95, 29.14, 29.68] },
-        { id: "v3", name : "v3 avx2_8x8 (Phase B 48.69 / fixé 48.65)", color : "var(--w1-c4)", vals: [26.98, 35.95, 40.05, 42.86, 45.65, 47.45, 48.05, 48.69, 48.33, 48.02, 48.53, 47.46, 46.33, 44.67] }
+        { id: "v2", name: "v2 blocked_scalar (Phase B / fixé 4.51)", color: "var(--w1-c2)", vals: [3.67, 4.12, 4.29, 4.35, 4.37, 4.42, 4.47, 4.51, 4.34, 4.30, 4.33, 4.41, 4.41, 4.45] },
+        { id: "v2b", name: "v2b blocked_autovec (Phase B 32.49 / fixé 32.54)", color: "var(--w1-c3)", vals: [7.88, 14.41, 20.13, 24.86, 24.97, 28.81, 29.95, 32.49, 31.77, 28.26, 28.99, 29.95, 29.14, 29.68] },
+        { id: "v3", name: "v3 avx2_8x8 (Phase B 48.69 / fixé 48.65)", color: "var(--w1-c4)", vals: [26.98, 35.95, 40.05, 42.86, 45.65, 47.45, 48.05, 48.69, 48.33, 48.02, 48.53, 47.46, 46.33, 44.67] }
       ];
 
       const POW2_INDICES = [0, 1, 2, 4, 7, 9];
@@ -485,7 +485,7 @@
         ticks.forEach(t => {
           const y = yPos(t);
           svgEl.appendChild(el("line", { x1: pad.l, y1: y, x2: W - pad.r, y2: y, stroke: "var(--n-5)", "stroke-width": "1" }));
-          svgEl.appendChild(el("text", { x: pad.l - 6, y: y + 4, "text-anchor": "end", fill : "var(--n-6)", "font-size": "12" }, String(t)));
+          svgEl.appendChild(el("text", { x: pad.l - 6, y: y + 4, "text-anchor": "end", fill: "var(--n-6)", "font-size": "12" }, String(t)));
         });
 
         POW2_SIZES.forEach((n, pIdx) => {
@@ -501,7 +501,7 @@
 
         const yPeak = yPos(76.83);
         svgEl.appendChild(el("line", { x1: pad.l, y1: yPeak, x2: W - pad.r, y2: yPeak, stroke: "var(--w1-warn)", "stroke-dasharray": "4 4", "stroke-width": "1.2", "stroke-opacity": "0.9" }));
-        svgEl.appendChild(el("text", { x: W - pad.r - 4, y: yPeak - 4, "text-anchor": "end", fill : "var(--w1-warn)", "font-size": "11.5" }, "Pic théorique Zen 4 1 thread : 76,83 GFLOPS (2,401 GHz)"));
+        svgEl.appendChild(el("text", { x: W - pad.r - 4, y: yPeak - 4, "text-anchor": "end", fill: "var(--w1-warn)", "font-size": "11.5" }, "Pic théorique Zen 4 1 thread : 76,83 GFLOPS (2,401 GHz)"));
 
         const hx = xPos(state.hoverPow2Idx);
         svgEl.appendChild(el("line", { x1: hx, y1: pad.t, x2: hx, y2: H - pad.b, stroke: "var(--n-9)", "stroke-opacity": "0.24", "stroke-width": "1.5" }));
@@ -550,12 +550,12 @@
         ticks.forEach(t => {
           const y = yPos(t);
           svgEl.appendChild(el("line", { x1: pad.l, y1: y, x2: W - pad.r, y2: y, stroke: "var(--n-5)", "stroke-width": "1" }));
-          svgEl.appendChild(el("text", { x: pad.l - 6, y: y + 4, "text-anchor": "end", fill : "var(--n-6)", "font-size": "12" }, String(t)));
+          svgEl.appendChild(el("text", { x: pad.l - 6, y: y + 4, "text-anchor": "end", fill: "var(--n-6)", "font-size": "12" }, String(t)));
         });
 
         const yPeak = yPos(76.83);
         svgEl.appendChild(el("line", { x1: pad.l, y1: yPeak, x2: W - pad.r, y2: yPeak, stroke: "var(--w1-warn)", "stroke-dasharray": "4 4", "stroke-width": "1.2", "stroke-opacity": "0.85" }));
-        svgEl.appendChild(el("text", { x: W - pad.r - 4, y: yPeak - 4, "text-anchor": "end", fill : "var(--w1-warn)", "font-size": "11.5" }, "Pic théorique 1 thread : 76,83 GFLOPS"));
+        svgEl.appendChild(el("text", { x: W - pad.r - 4, y: yPeak - 4, "text-anchor": "end", fill: "var(--w1-warn)", "font-size": "11.5" }, "Pic théorique 1 thread : 76,83 GFLOPS"));
 
         const grpW = pw / CURVE.length;
         const barW = 16, step = 19;
@@ -566,7 +566,7 @@
           if (isSel) {
             svgEl.appendChild(el("rect", {
               x: gx - grpW * 0.45, y: pad.t, width: grpW * 0.9, height: ph,
-              rx: "4", fill : "var(--n-9)", "fill-opacity": "0.05"
+              rx: "4", fill: "var(--n-9)", "fill-opacity": "0.05"
             }));
           }
 
@@ -624,7 +624,7 @@
         PMU_IMPLS.forEach((imp, i) => {
           const cy = pad.t + (i + 0.5) * rowH;
           const bw = Math.max(2, (vals[i] / maxV) * pw);
-          svgEl.appendChild(el("text", { x: pad.l - 8, y: cy + 4, "text-anchor": "end", fill : "var(--n-9)", "font-size": "12" }, imp.label));
+          svgEl.appendChild(el("text", { x: pad.l - 8, y: cy + 4, "text-anchor": "end", fill: "var(--n-9)", "font-size": "12" }, imp.label));
           svgEl.appendChild(el("rect", {
             x: pad.l, y: cy - barH / 2, width: bw, height: barH, rx: "3", fill: imp.color
           }));
@@ -654,7 +654,7 @@
         ticks.forEach(t => {
           const y = state.bsMode === "rel" ? pad.t + ph * (1 - (t - 20) / 85) : pad.t + ph * (1 - t / maxAbs);
           svgEl.appendChild(el("line", { x1: pad.l, y1: y, x2: W - pad.r, y2: y, stroke: "var(--n-5)", "stroke-width": "1" }));
-          svgEl.appendChild(el("text", { x: pad.l - 6, y: y + 4, "text-anchor": "end", fill : "var(--n-6)", "font-size": "12" }, state.bsMode === "rel" ? `${t}%` : String(t)));
+          svgEl.appendChild(el("text", { x: pad.l - 6, y: y + 4, "text-anchor": "end", fill: "var(--n-6)", "font-size": "12" }, state.bsMode === "rel" ? `${t}%` : String(t)));
         });
 
         const x256 = xPos(7);
@@ -791,7 +791,7 @@
           const note = document.createElement("div");
           note.className = "w1-note";
           const head = document.createElement("strong");
-          head.textContent = `N=${state.pmuSize} · ${m.label} : `;
+          head.textContent = `N=${state.pmuSize} · ${m.label} : `;
           note.appendChild(head);
           note.appendChild(document.createTextNode(m.note));
           footerEl.appendChild(note);
